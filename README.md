@@ -12,6 +12,8 @@ See the [complete parity table and four anchor patches](docs/token-cost-receipt-
 
 ## Use and verification
 
+> **필수:** 생성 프리셋의 **Include Usage**(사용량 포함)를 켜야 합니다. 루미버스 기본값은 꺼져 있고, 꺼져 있으면 응답에 사용량이 저장되지 않아 영수증에 「저장된 generationInfo가 없습니다」가 뜹니다. 켠 뒤 새로 생성한 메시지부터 영수증이 나옵니다.
+
 Install this directory using the host's Spindle extension installation workflow. `spindle.json` points to the included `dist/frontend.js` and `dist/backend.js`; no build dependencies are needed on the host. This tree is ready for the orchestrator to commit and package; no Git initialization, commit, remote creation or push was performed during continuation.
 
 For development (tested with Bun **1.4.4**, Node **26.12.0**):
