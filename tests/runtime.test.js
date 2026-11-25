@@ -1,0 +1,183 @@
+import { test, expect } from 'bun:test';
+import { Window } from 'happy-dom';
+import { readFileSync } from 'node:fs';
+import { applyPatches } from '../scripts/patches.mjs';
+import { mount } from '../src/runtime.js';
+import { start } from '../src/backend.js';
+import { uid } from '../src/storage.js';
+
+const vendor = 'src/vendor/token-cost-receipt-3.1.0/';
+const original = readFileSync(vendor + 'presets.js', 'utf8') + '\n' + applyPatches(readFileSync(vendor + 'extension.js', 'utf8'));
+const tick = () => new Promise(resolve => setTimeout(resolve, 20));
+const msg = (id = 'm1', provider = 'google', model = 'gemini-4-argon') => ({ id, chat_id: 'chat1', swipe_id: 0,
+  send_date: 1794000000, index_in_chat: 1, extra: { generationMetrics: { provider, model },
+    usage: { prompt_tokens: 1000, completion_tokens: 200, total_tokens: 1700 } } });
+
+async function harness({ bubble = false, rows = [msg()], sources, failStorage = false, compiled = false } = {}) {
+  const win = new Window({ url: 'http://tailscale.test', width: 390, height: 844,
+    settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true } });
+  const net = [], writes = [], events = new Map(), backendListeners = new Set();
+  let activeChat = 'chat1', stateHandler;
+  let saved = { config: { sources, fxRates: {
+    USD: { rate: 1300, updatedAt: Date.now() }, CNY: { rate: 180, updatedAt: Date.now() },
+  } } };
+  win.fetch = async (url, init) => {
+    net.push({ url, init });
+    return new Response(JSON.stringify({ rates: { KRW: 1400 }, date: '2026-11-25' }));
+  };
+  let backend;
+  const off = start({
+    onFrontendMessage(fn) { backend = fn; return () => {}; },
+    userStorage: {
+      async getJson() { if (failStorage) throw new Error('offline'); return saved; },
+      async setJson(path, value, options) { writes.push({ path, value, options }); saved = structuredClone(value); },
+    },
+    sendToFrontend(frame, userId, options) { for (const listener of backendListeners) listener(frame); },
+  });
+  const ctx = {
+    getActiveChat: () => ({ chatId: activeChat }),
+    messages: { getRecent(limit) { expect(limit).toBe(50); return rows.slice(-limit); } },
+    state: { subscribe(id, fn) { expect(id).toBe('chat.active'); stateHandler = fn; return () => {}; } },
+    events: { on(name, fn) { events.set(name, fn); return () => events.delete(name); } },
+    onBackendMessage(fn) { backendListeners.add(fn); return () => backendListeners.delete(fn); },
+    sendToBackend(frame) { backend(frame, 'user1', 'session1'); },
+  };
+  const card = win.document.createElement('div'); card.dataset.component = bubble ? 'BubbleMessage' : 'MinimalMessage';
+  card.dataset.messageId = 'm1'; card.dataset.part = 'character';
+  card.innerHTML = '<span>#1</span><span data-spindle-mount="message_footer"></span>';
+  win.document.body.append(card);
+  const cleanup = compiled
+    ? new win.Function('ctx', readFileSync('dist/frontend.js', 'utf8').replace(/export\s*\{[^}]*\};?/g, '') + '\nreturn setup(ctx);')(ctx)
+    : mount(ctx, original, win);
+  await cleanup.ready; await tick();
+  return { win, card, rows, net, writes, events,
+    root: () => win.document.getElementById('mari-token-receipt'),
+    button: () => card.querySelector('.mari-token-receipt-message-button'),
+    async click(selector) { const el = selector ? win.document.querySelector(selector) : this.button(); expect(el).toBeTruthy(); el.click(); await tick(); },
+    async switchChat(value) { activeChat = value; stateHandler(); await tick(); },
+    async stop() { cleanup(); off(); await tick(); await win.happyDOM.close(); },
+  };
+}
+
+test('original receipt, help, settings, 42 presets, save/recalculate and external native note', async () => {
+  const h = await harness();
+  try {
+    expect(h.button()).toBeTruthy(); expect(h.net).toHaveLength(0);
+    await h.click();
+    expect(h.root().hidden).toBe(false);
+    expect(h.root().textContent).toContain('700 tok');
+    expect(h.root().textContent).toContain('0 tok');
+    expect(h.root().textContent).not.toContain('Gemini 직접 연결');
+    const note = h.win.document.querySelector('.lv-receipt-note');
+    expect(note.hidden).toBe(false); expect(note.textContent).toContain('캐시 토큰 미확인');
+    expect(note.parentElement).toBe(h.win.document.body);
+    await h.click('[data-act="help"]'); expect(h.root().textContent).toContain('간단 설정'); expect(note.hidden).toBe(true);
+    await h.click('[data-act="settings"]');
+    expect(h.root().querySelector('[name="rpScreen"]').checked).toBe(true);
+    expect(h.root().querySelector('[name="rpPeekFallback"]').checked).toBe(false);
+    expect(h.root().querySelector('[name="conversationPeek"]').checked).toBe(true);
+    await h.click('[data-act="save-sources"]'); expect(h.writes.at(-1).options.userId).toBe('user1');
+    await h.click('[data-act="settings"]');
+    await h.click('[data-act="load-preset"]');
+    await h.click('[data-act="save"]');
+    expect(h.writes.at(-1).value.config.profiles['google::gemini-4-argon']).toBeTruthy();
+    expect(h.root().textContent).not.toContain('단가가 0입니다');
+    expect(h.net).toHaveLength(0);
+    await h.click('[data-act="fx"]'); expect(h.net).toHaveLength(1);
+    expect(h.net[0].url).toContain('frankfurter');
+    expect(h.net[0].init.credentials).toBe('omit');
+    await h.click('[data-act="close"]'); expect(h.root().hidden).toBe(true); expect(note.hidden).toBe(true);
+  } finally { await h.stop(); }
+});
+
+test('bubble conversation Peek uses stored usage; raw compatible counters do not add reasoning twice', async () => {
+  const m = msg('m1', 'custom', 'gemini-4-argon');
+  m.extra.usage.provider_raw = { prompt_tokens_details: { cached_tokens: 800 }, completion_tokens_details: { reasoning_tokens: 500 } };
+  const h = await harness({ bubble: true, rows: [m] });
+  try {
+    await h.click();
+    expect(h.root().textContent).toContain('custom · gemini-4-argon');
+    expect(h.root().textContent).toContain('800 tok'); expect(h.root().textContent).toContain('200 tok');
+    expect(h.root().textContent).not.toContain('700 tok'); expect(h.net).toHaveLength(0);
+  } finally { await h.stop(); }
+});
+
+test('conversation checkbox remains effective and has original error text', async () => {
+  const h = await harness({ bubble: true, sources: { conversationPeek: false } });
+  try { await h.click(); expect(h.root().textContent).toContain('대화모드 Peek Prompt 조회가 꺼져 있습니다'); }
+  finally { await h.stop(); }
+});
+
+test('Escape, outside pointer and repeated icon click close the original dialog', async () => {
+  const h = await harness();
+  try {
+    await h.click(); await h.click(); expect(h.root().hidden).toBe(true);
+    await h.click(); h.win.document.dispatchEvent(new h.win.KeyboardEvent('keydown', { key: 'Escape' })); await tick();
+    expect(h.root().hidden).toBe(true);
+    await h.click(); h.win.document.body.dispatchEvent(new h.win.PointerEvent('pointerdown', { bubbles: true })); await tick();
+    expect(h.root().hidden).toBe(true); expect(h.net).toHaveLength(0);
+    for (let n = 0; n < 30; n++) { const span = h.win.document.createElement('span'); h.card.append(span); span.remove(); }
+    await tick(); expect(h.net).toHaveLength(0);
+  } finally { await h.stop(); }
+});
+
+test('native cache deduction stays zero even with a saved subtract-both profile', async () => {
+  const h = await harness();
+  try {
+    await h.click();
+    for (const [name, value] of Object.entries({ input: '2', read: '100', write: '100', output: '10', adjustment: 'subtract-both' })) {
+      h.root().querySelector(`[name="${name}"]`).value = value;
+    }
+    await h.click('[data-act="save"]');
+    expect(h.root().querySelector('.tr-total').textContent).toContain('USD 0.009000');
+    expect(h.root().querySelector('.tr-usage').textContent).toContain('1,000 tok');
+  } finally { await h.stop(); }
+});
+
+test('RP source controls, missing usage, swipes and chat switching keep original flows', async () => {
+  const h = await harness({ sources: { rpScreen: false, rpPeekFallback: false } });
+  try {
+    await h.click(); expect(h.root().textContent).toContain('화면에서 모델·토큰 정보를 찾지 못했습니다');
+    await h.click('[data-act="settings"]');
+    h.root().querySelector('[name="rpPeekFallback"]').checked = true;
+    await h.click('[data-act="save-sources"]'); await h.click('[data-act="close"]'); await h.click();
+    expect(h.root().textContent).toContain('700 tok');
+    h.rows[0].swipe_id = 1; h.rows[0].extra.usage = { prompt_tokens: 10, completion_tokens: 20, total_tokens: 30 };
+    h.events.get('MESSAGE_SWIPED')({ chatId: 'chat1' }); await tick();
+    expect(h.root().hidden).toBe(true); await h.click(); expect(h.root().textContent).toContain('20 tok');
+    await h.switchChat('chat2'); expect(h.root().hidden).toBe(true);
+    expect(h.win.document.querySelector('.lv-receipt-note').hidden).toBe(true);
+  } finally { await h.stop(); }
+});
+
+test('disable removes original and adapter UI, subscriptions and buttons', async () => {
+  const h = await harness(); await h.click(); await h.stop();
+  expect(h.win.document.querySelector('#mari-token-receipt')).toBeNull();
+  expect(h.win.document.querySelector('.lv-receipt-bridge')).toBeNull(); expect(h.events.size).toBe(0);
+});
+
+test('host extension removal runs the same complete teardown', async () => {
+  const h = await harness();
+  try {
+    const manifest = JSON.parse(readFileSync('spindle.json', 'utf8'));
+    h.events.get('SPINDLE_EXTENSION_STATUS')({ name: manifest.name, operation: 'removed' }); await tick();
+    expect(h.root()).toBeNull(); expect(h.button()).toBeNull(); expect(h.events.size).toBe(0);
+  } finally { await h.stop(); }
+});
+
+test('nonsecure request IDs work with and without getRandomValues', () => {
+  expect(uid({ getRandomValues: x => { x.fill(123); return x; } })).toBeTruthy();
+  expect(uid({})).not.toBe(uid({}));
+});
+
+test('startup storage failure is visible and does not overwrite saved settings', async () => {
+  const h = await harness({ failStorage: true });
+  try { expect(h.root()).toBeNull(); expect(h.win.document.querySelector('.lv-receipt-status').hidden).toBe(false); expect(h.writes).toHaveLength(0); }
+  finally { await h.stop(); }
+});
+
+test('built frontend entry executes the original in an HTTP window and cleans up', async () => {
+  const h = await harness({ compiled: true });
+  try { await h.click(); expect(h.root().textContent).toContain('700 tok'); expect(h.card.dataset.tokenReceiptTimestamp).toBeUndefined(); }
+  finally { await h.stop(); }
+});

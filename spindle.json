@@ -1,0 +1,12 @@
+{
+  "version": "3.1.0-lv.1-v1",
+  "name": "Token Cost Receipt (Lumiverse)",
+  "identifier": "token_cost_receipt_lv",
+  "author": "mallang0723 (개인용 비공개 Lumiverse 포트); 원작: minikkeuen",
+  "homepage": "https://github.com/minikkeuen/Marinara-token-cost-receipt",
+  "description": "메시지별 토큰 비용 영수증. 원작 화면·설정·프리셋 보존. Gemini 직접 연결은 캐시 미확인 및 추론 토큰 추정 안내를 표시합니다.",
+  "permissions": [],
+  "entry_backend": "dist/backend.js",
+  "entry_frontend": "dist/frontend.js",
+  "minimum_lumiverse_version": "1.2.5"
+}

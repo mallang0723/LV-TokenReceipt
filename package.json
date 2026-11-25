@@ -1,0 +1,16 @@
+{
+  "name": "lv-token-cost-receipt",
+  "version": "3.1.0-lv.1-v1",
+  "private": true,
+  "packageManager": "bun@1.4.4",
+  "type": "module",
+  "license": "AGPL-3.0",
+  "scripts": {
+    "build": "bun scripts/build.mjs",
+    "verify:dist": "bun scripts/build.mjs --check",
+    "verify:original": "node scripts/verify-original.mjs",
+    "pretest": "node scripts/verify-original.mjs",
+    "test": "bun test"
+  },
+  "devDependencies": { "happy-dom": "20.14.6" }
+}
