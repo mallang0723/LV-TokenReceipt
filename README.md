@@ -2,13 +2,15 @@
 
 Private personal Lumiverse/Spindle port of [minikkeuen/Marinara-token-cost-receipt](https://github.com/minikkeuen/Marinara-token-cost-receipt), original **3.1.0**, commit `6208dccbed669b417e4160675d486a02645895c8`.
 
-Port version: **3.1.0-lv.1-v2**. Minimum Lumiverse: **1.2.5**.
+Port version: **3.1.0-lv.1-v3**. Minimum Lumiverse: **1.2.5**.
 
 The original receipt, help, source settings, model prices, 42 presets, exchange rates and pricing rules run from the preserved original source. The receipt icon appears in each assistant message footer. Minimal display uses the RP settings; bubble display uses the conversation setting. The backend stores per-user settings; the frontend adapts saved usage and runs the original UI. No new model requests are made.
 
-Google-native and Vertex Gemini-native connections in Lumiverse 1.2.5 lose cache and thinking counters. As approved for this port, cache-read deduction is disabled for these receipts, and positive `total − prompt − completion` is treated as estimated thinking. A separate note beside the original receipt clearly marks this. OpenAI-compatible transports retain raw cache/reasoning fields and do not add reasoning to completion a second time. Vertex Anthropic and OpenAI modes are distinguished from native Gemini.
+Google-native and Vertex Gemini-native connections in Lumiverse 1.2.5 lose cache and thinking counters. As approved for this port, cache-read deduction is disabled for these receipts, and positive `total − prompt − completion` is treated as estimated thinking. Cache read/write token and cost cells show `미확인` using the existing native-usage flag. A separate note beside the receipt explains the unknown cache counts and estimated thinking. Compatible transports with measured zero cache tokens still show `0 tok`. OpenAI-compatible transports retain raw cache/reasoning fields and do not add reasoning to completion a second time. Vertex Anthropic and OpenAI modes are distinguished from native Gemini.
 
-See the [complete parity table and three anchor patches](docs/token-cost-receipt-3.1.0-parity.md). All 23 vendor files, including the original screenshots and seven test suites, remain byte-identical. LICENSE is retained unchanged. The original repository instruction documents are not extension assets and are excluded.
+The price-settings TTL note points to Lumiverse’s Anthropic connection settings, where enabling prompt caching reveals the 5-minute/1-hour selector. The receipt selector controls pricing only. Source evidence is recorded in the parity table.
+
+See the [complete parity table and six anchor patches](docs/token-cost-receipt-3.1.0-parity.md). All 23 vendor files, including the original screenshots and seven test suites, remain byte-identical. LICENSE is retained unchanged. The original repository instruction documents are not extension assets and are excluded.
 
 ## Use and verification
 
@@ -26,7 +28,7 @@ bun test
 bun run verify:dist
 ```
 
-`verify:original` requires the read-only source clone at `../token-cost-receipt-src`, or `UPSTREAM_RECEIPT`. It checks SHA-256 pins and original commit bytes, and fails if the source is unavailable. It runs in the package pretest and as a Bun test. The host compatibility test reads the local home-directory `Lumiverse` clone at `v1.2.5`, or `LUMIVERSE_SOURCE`; it never checks out the tag. Original CJS suites run unchanged inside isolated module wrappers. `verify:dist` rebuilds in memory and compares both artifacts byte for byte.
+`verify:original` requires the read-only source clone at `../token-cost-receipt-src`, or `UPSTREAM_RECEIPT`. It checks SHA-256 pins and original commit bytes, and fails if the source is unavailable. It runs in the package pretest and as a Bun test. The host compatibility test reads the Lumiverse 1.2.5 source at tag `v1.2.5`; `LUMIVERSE_SOURCE` can select the local source clone. It never checks out the tag. Original CJS suites run unchanged inside isolated module wrappers. `verify:dist` rebuilds in memory and compares both artifacts byte for byte.
 
 The build uses only Bun. The DOM tests use `happy-dom@20.14.6`. In the constrained preparation environment dependency installation could not write its temporary directory, so tests used the same installed package from the neighboring port via an ignored relative `node_modules` link. No dependency code is vendored or shipped in dist.
 
@@ -38,4 +40,4 @@ Live installation, real swipe/virtualization behavior, settings across host rest
 
 The future [extension usage reporting hook](docs/extension-usage-hook-design.md) is design only, with no runtime implementation.
 
-Original author: **minikkeuen**. Port: **mallang0723**. License: original [AGPL-3.0](LICENSE). Pricing presets are preserved source data, not an independent price update.
+Original author: **minikkeuen**. License: original [AGPL-3.0](LICENSE). Pricing presets are preserved source data, not an independent price update.

@@ -1,4 +1,4 @@
-# Token Cost Receipt 3.1.0 → Lumiverse 3.1.0-lv.1-v2 동등성 표
+# Token Cost Receipt 3.1.0 → Lumiverse 3.1.0-lv.1-v3 동등성 표
 
 ## 없음 / 대역 (먼저 보고)
 
@@ -6,7 +6,7 @@
 
 | 원작 의존성 / 차이 | 상태 | 구현한 대역 |
 |---|---|---|
-| Google·Vertex Gemini native의 캐시 읽기·thinking | **대역 — 사용자 승인** | `src/usage.js`: 캐시 읽기/쓰기 0으로 원작에 전달하여 input 차감하지 않음. `total_tokens - prompt_tokens - completion_tokens`가 양수이면 thinking으로 추정, 원작의 출력 합산 경로 재사용. 0 이하·누락·비수치는 추가 합산 안 함. 영수증 **바깥**의 형제 `aside`에 「Gemini 직접 연결: 캐시 토큰 미확인」과 추정 근거 표시. 저장된 프로필/원작 UI/산식 수정 없음. |
+| Google·Vertex Gemini native의 캐시 읽기/쓰기·thinking | **대역 — 사용자 승인** | `src/usage.js`: 캐시 읽기/쓰기 0으로 원작에 전달하여 input 차감하지 않음. `total_tokens - prompt_tokens - completion_tokens`가 양수이면 thinking으로 추정, 원작의 출력 합산 경로 재사용. 0 이하·누락·비수치는 추가 합산 안 함. 영수증 **바깥**의 형제 `aside`에 「Gemini 직접 연결: 캐시 토큰 미확인」과 추정 근거 표시. 기존 `geminiDirectApi` 플래그로 영수증 캐시 읽기/쓰기의 토큰·금액 셀을 모두 「미확인」으로 표시. 저장된 프로필·계산식은 유지하고, OpenRouter 등 호환 API의 실제 0은 `0 tok`와 0 금액 유지. |
 | Vertex 프로토콜 | **대역** | 1.2.5 모델 경로의 publisher 판정에 맞춰 Gemini / Anthropic / OpenAI 방식 분리. native는 원작 Google 공급자, Anthropic 방식은 원작 Anthropic 공급자로 정규화하여 원작 장문 분기 사용. Vertex 원래 경로와 방식은 외부 안내에 표시. 현재 연결 프로필로 과거 메시지 공급자를 추측하지 않음. |
 | 호환 API usage | **대역** | OpenRouter·NanoGPT·custom·Vertex OpenAI는 `usage.provider_raw.prompt_tokens_details.cached_tokens`, `completion_tokens_details.reasoning_tokens`, `cache_read_input_tokens`, `cache_creation_input_tokens` 등을 원작 필드로 전달. completion에 reasoning을 다시 더하지 않음. 원작 공급자 추론을 그대로 사용: RP 화면은 모델명으로 항상 추론하고, Peek은 provider가 누락·custom·unknown일 때만 추론. 따라서 해당 장문 요금과 공급자 표기도 원작과 동일. Peek의 명시적 openrouter는 원작대로 유지. |
 | Anthropic input | **대역** | Lumiverse 정규화 prompt는 read/write 포함. `provider_raw.input_tokens` 우선, 없으면 합계에서 read/write를 빼서 원작 `adjustment:none`이 기대하는 순수 input으로 변환. Vertex Anthropic도 동일. |
@@ -19,19 +19,31 @@
 | 시작/저장 실패 | **대역 추가** | 원작 화면 바깥 상태 알림. 설정 시작 조회 실패 시 빈 설정으로 덮어쓰지 않음. |
 | Spindle 배포 | **대역** | `spindle.json`, `dist/backend.js`, `dist/frontend.js`. backend=설정, frontend=원작 전체 실행+호스트 어댑터. 추가 유료/변경 권한 API 사용 없음, permissions 빈 배열. |
 
-원작: [minikkeuen/Marinara-token-cost-receipt](https://github.com/minikkeuen/Marinara-token-cost-receipt), 커밋 `6208dccbed669b417e4160675d486a02645895c8`. 개인용 비공개 포트. 초기의 중단 사유를 사용자가 위 Gemini 대역으로 해결하도록 승인했다. Git 초기화·커밋·push는 하지 않으며 오케스트레이터가 담당한다.
+원작: [minikkeuen/Marinara-token-cost-receipt](https://github.com/minikkeuen/Marinara-token-cost-receipt) 3.1.0, 커밋 `6208dccbed669b417e4160675d486a02645895c8`. 개인용 비공개 포트. 초기의 중단 사유를 사용자가 위 Gemini 대역으로 해결하도록 승인했다. Git 초기화·커밋·push는 하지 않는다.
 
 ## 원본 보존 / 앵커 패치
 
 - `src/vendor/token-cost-receipt-3.1.0/` **23개 전부 바이트 동일**, SHA-256 핀 + 원작 커밋 `git show` 비교. 루트 LICENSE도 원작과 동일. 원작 저장소 안내 3파일만 제외(AGENTS.md, CLAUDE.md, GEMINI.md); 나머지 트리 전부 보존.
 - `verify:original`은 누락·추가·변경과 패치 앵커 중복/누락 시 실패. `pretest`와 Bun 시험에 연결. 원작 저장소가 없으면 byte 비교를 생략하지 않고 실패.
-- `scripts/patches.mjs`가 빌드 사본에만 아래 3개 앵커 패치를 적용. vendor는 수정하지 않음. HTML·CSS·문구·버튼·계산식은 원작 그대로.
+- `scripts/patches.mjs`가 빌드 사본에만 아래 6개 앵커 패치를 적용. vendor는 수정하지 않음. 승인된 TTL 안내·Gemini native 캐시 토큰/금액 표시만 변경하며 CSS·버튼·계산식은 원작 그대로.
 
 | 패치 ID | 앵커 / 변경 |
 |---|---|
 | active-chat | `return activeSidebarChatId()||latestRequestedChatId();` → 어댑터 `currentChatId()` |
 | screen-usage | `usage=usageFromScreen(messageElement);` → `await marinara.receipt.screenUsage(messageElement,inferProvider)`; 저장 usage 스키마·제한 조회 대응, 원작 `inferProvider`로 화면 공급자 추론 |
 | swipe-metadata-invalidation | `let cache=chatMessageCaches.get(chatId);` 앞에 revision 검사·이전 cache 폐기 추가 |
+| lumiverse-cache-ttl-note | 가격 설정의 실제 TTL 안내를 루미버스 Anthropic 연결 설정·프롬프트 캐싱 활성화 안내로 교체 |
+| gemini-native-cache-read-display | 읽기 토큰과 금액 출력 앵커: `g.geminiDirectApi===true`이면 두 셀 모두 「미확인」, 그 외 원작 출력 |
+| gemini-native-cache-write-display | 쓰기 토큰과 금액 출력 앵커: `g.geminiDirectApi===true`이면 두 셀 모두 「미확인」, 그 외 원작 출력 |
+
+### TTL 안내 근거 — Lumiverse 1.2.5 source
+
+선택 문구: 「실제 TTL은 루미버스의 Anthropic 연결 설정에서 프롬프트 캐싱을 켠 뒤 별도로 선택합니다.」 생성 프리셋/샘플러의 `prompt_caching`은 불리언(`src/llm/param-schema.ts:100`)이며 TTL 선택 위치는 연결 설정이다.
+
+- `frontend/src/components/panels/connection-manager/ConnectionForm.tsx:798`: 캐싱 활성화 시에만 TTL 선택 표시. `:800`의 필드와 `:803`의 변경 처리에서 `5m` / `1h` 선택.
+- 같은 파일 `:464`: 선택값을 연결의 `metadata.prompt_caching`으로 저장.
+- `frontend/src/lib/anthropic-prompt-caching.ts:19`: 기본 TTL은 `5m`. `:63`에서 `1h`를 선택한 경우에만 TTL 값을 명시.
+- `src/services/caching/anthropic.ts:30` 및 `:44`: 저장된 연결 메타데이터를 읽어 1시간 캐시 제어에 반영. 영수증의 TTL 선택은 요금 계산용이며 연결 설정을 변경하지 않는다.
 
 ## 모든 화면·버튼·설정·기능
 
@@ -49,8 +61,8 @@
 | 8 | 외부 영역 클릭 닫기 | 있음 | pointerdown |
 | 9 | provider · model 제목 | 있음 | `render` |
 | 10 | 일반 입력 토큰 수·금액 | 있음 | `render` / `compute` |
-| 11 | 캐시 읽기(hit) 토큰 수·금액 | 있음 | `render` / `compute` |
-| 12 | 캐시 쓰기(created) 토큰 수·금액·Claude TTL 표시 | 있음 | `render` / `compute` |
+| 11 | 캐시 읽기(hit) 토큰 수·금액 | 대역: Gemini native는 두 셀 모두 미확인 | `render` / `compute` |
+| 12 | 캐시 쓰기(created) 토큰 수·금액·Claude TTL 표시 | 대역: Gemini native는 두 셀 모두 미확인 | `render` / `compute` |
 | 13 | 출력(추론 포함) 토큰 수·금액 | 있음 | `render` / `compute` |
 | 14 | 턴 합계 | 있음 | `render` |
 | 15 | 장문 요금 적용 배너·기준 토큰 수 | 있음 | `tierFor` / `render` |
@@ -63,7 +75,7 @@
 | 22 | 「이 모델 단가 설정 (1M 토큰당)」 접기/펴기 | 있음 | details / summary |
 | 23 | 모델 단가 프리셋 select·공급자 optgroup·현재 모델 표시 | 있음 | `preset` / `PRESET_GROUPS` |
 | 24 | 「값 불러오기」 버튼 | 있음 | `load-preset` |
-| 25 | Claude 캐시 쓰기 TTL select (5분/1시간), 조건부 노출·실제 연결 TTL 안내 | 있음 | `cacheTtl` / `syncCacheTtlVisibility` |
+| 25 | Claude 캐시 쓰기 TTL select (5분/1시간), 조건부 노출·실제 연결 TTL 안내 | 대역: Lumiverse 연결 설정 안내 | `cacheTtl` / `syncCacheTtlVisibility` |
 | 26 | 일반 입력 단가 number 입력 | 있음 | `input` |
 | 27 | 캐시 읽기 단가 number 입력 | 있음 | `read` |
 | 28 | 캐시 쓰기 단가 number 입력·TTL 변경 시 프리셋 write 변경 | 있음 | `write` / `syncPresetWrite` |
@@ -150,8 +162,9 @@
 
 ## 검증 / 제한
 
-- `bun run verify:original`: 파일 23 / 동일 23 / 커밋 비교 23 / 앵커 패치 3.
-- `bun test`: **58개 통과, 실패 0**. 원작 7 suite, byte·변조 검증, 실제 호스트 parser, native/compatible/Vertex usage, swipe/light, bounded lookup·TTL·실패·늦은 응답, backend 사용자/세션 격리, 원작 DOM·저장·help/settings·해제·HTTP 번들 실행 포함.
+- `bun run verify:original`: 파일 23 / 동일 23 / 커밋 비교 23 / 앵커 패치 6.
+- `bun run test` (pretest + `bun test`): **80개 통과, 실패 0, assertion 1,159개**. 원작 7 suite, byte·변조 검증, 실제 호스트 parser, native/compatible/Vertex usage, swipe/light, bounded lookup·TTL·실패·늦은 응답, backend 사용자/세션 격리, 원작 DOM·저장·help/settings·해제·HTTP 번들 실행 포함. 호스트 parser 검증에는 `LUMIVERSE_SOURCE`로 Lumiverse 1.2.5 source를 지정했다.
+- v3 회귀: 수정 전 Gemini native RP/Peek 4건 및 TTL 안내 1건 실패 확인, OpenRouter 및 Vertex 비Gemini 6건 통과. 수정 후 source/dist 양쪽의 RP/Peek에서 캐시 읽기·쓰기 토큰/금액 표시와 단가 저장·재계산 후 표시를 검증.
 - 공급자 추론 회귀: source/dist 양쪽에서 custom·OpenRouter RP와 custom Peek의 300K 입력을 검증. GPT-5.5는 `openai` 표기, 입력 USD 3.000000 + 출력 200 tok USD 0.009000 = **USD 3.009000**, >272K 장문 요금 적용. Haiku 5.5·Gemini 3.1 Pro의 장문 요금과 추론 공급자 표기도 검증.
 - `bun run build` 및 `bun run verify:dist`: 추적 대상 dist 두 파일의 byte 재현 검사. JavaScript 소스만 사용하므로 tsc 대상 없음.
 - 비보안 문맥: `randomUUID` → `getRandomValues` → 시각/순번/난수 fallback. 테스트에 HTTP window와 UUID 부재 포함.

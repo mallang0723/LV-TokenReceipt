@@ -66,7 +66,7 @@ test('original receipt, help, settings, 42 presets, save/recalculate and externa
     await h.click();
     expect(h.root().hidden).toBe(false);
     expect(h.root().textContent).toContain('700 tok');
-    expect(h.root().textContent).toContain('0 tok');
+    expect(h.root().querySelectorAll('.tr-usage')[1].textContent).toContain('미확인');
     expect(h.root().textContent).not.toContain('Gemini 직접 연결');
     const note = h.win.document.querySelector('.lv-receipt-note');
     expect(note.hidden).toBe(false); expect(note.textContent).toContain('캐시 토큰 미확인');
@@ -103,6 +103,46 @@ test('bubble conversation Peek uses stored usage; raw compatible counters do not
 });
 
 for (const compiled of [false, true]) {
+  for (const bubble of [false, true]) {
+    for (const [provider, model, unknown] of [
+      ['google', 'gemini-4-argon', true],
+      ['google_vertex', 'google/gemini-4-argon', true],
+      ['openrouter', 'google/gemini-4-argon', false],
+      ['google_vertex', 'anthropic/claude-haiku-5-5', false],
+      ['google_vertex', 'deepseek/deepseek-v4-pro', false],
+    ]) {
+      test(`cache cells: ${compiled ? 'dist' : 'source'} ${bubble ? 'Peek' : 'RP'} ${provider} ${model}`, async () => {
+        const m = msg('m1', provider, model);
+        m.extra.usage.provider_raw = { prompt_tokens_details: { cached_tokens: 0 } };
+        const h = await harness({ compiled, bubble, rows: [m] });
+        const check = () => {
+          const rows = h.root().querySelectorAll('.tr-usage');
+          expect(rows).toHaveLength(4);
+          for (const row of [rows[1], rows[2]]) {
+            expect(row.querySelector('.tr-tokens').textContent).toBe(unknown ? '미확인' : '0 tok');
+            expect(row.querySelector('b').textContent).toBe(unknown ? '미확인' : 'USD 0.000000');
+          }
+          expect(rows[0].textContent).toContain('1,000 tok');
+          expect(rows[3].textContent).toContain(unknown ? '700 tok' : '200 tok');
+        };
+        try {
+          await h.click(); check();
+          await h.click('[data-act="load-preset"]');
+          await h.click('[data-act="save"]'); check();
+          expect(h.net).toHaveLength(0);
+        } finally { await h.stop(); }
+      });
+    }
+  }
+  test(`Anthropic TTL guidance: ${compiled ? 'dist' : 'source'}`, async () => {
+    const h = await harness({ compiled, rows: [msg('m1', 'anthropic', 'claude-haiku-5-5')] });
+    try {
+      await h.click();
+      const note = h.root().querySelector('[data-field="cache-ttl-note"]');
+      expect(note.hidden).toBe(false);
+      expect(note.textContent).toBe('실제 TTL은 루미버스의 Anthropic 연결 설정에서 프롬프트 캐싱을 켠 뒤 별도로 선택합니다.');
+    } finally { await h.stop(); }
+  });
   for (const [provider, bubble] of [['custom', false], ['openrouter', false], ['custom', true]]) {
     for (const [model, inferred, threshold, total] of [
       ['gpt-5.5', 'openai', 272000, '3.0090'],

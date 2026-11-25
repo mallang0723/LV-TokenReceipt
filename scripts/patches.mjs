@@ -15,6 +15,21 @@ export const PATCHES = [
     anchor: '    let cache=chatMessageCaches.get(chatId);',
     replacement: '    if(marinara.receipt.consumeRevision(chatId)) chatMessageCaches.delete(chatId);\n    let cache=chatMessageCaches.get(chatId);',
   },
+  {
+    id: 'lumiverse-cache-ttl-note',
+    anchor: '실제 TTL은 Marinara의 Anthropic 연결 설정에서 별도로 선택합니다.',
+    replacement: '실제 TTL은 루미버스의 Anthropic 연결 설정에서 프롬프트 캐싱을 켠 뒤 별도로 선택합니다.',
+  },
+  {
+    id: 'gemini-native-cache-read-display',
+    anchor: '${c.read.toLocaleString()} tok</span><b>${money(c.parts.read,currency)}',
+    replacement: '${g.geminiDirectApi===true?"미확인":c.read.toLocaleString()+" tok"}</span><b>${g.geminiDirectApi===true?"미확인":money(c.parts.read,currency)}',
+  },
+  {
+    id: 'gemini-native-cache-write-display',
+    anchor: '${c.write.toLocaleString()} tok</span><b>${money(c.parts.write,currency)}',
+    replacement: '${g.geminiDirectApi===true?"미확인":c.write.toLocaleString()+" tok"}</span><b>${g.geminiDirectApi===true?"미확인":money(c.parts.write,currency)}',
+  },
 ];
 export function applyPatches(source) {
   let result = source;
