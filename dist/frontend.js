@@ -577,7 +577,7 @@ var receipt_default = `function createTokenCostReceiptPresetDefinitions(){
       if(!data?.generationInfo) throw new Error('이 메시지에는 저장된 generationInfo가 없습니다.');
       const usage={...data.generationInfo,generationProvider:data.generationInfo.provider,
         geminiDirectApi:data.generationInfo.provider==='google'};
-      if(!usage.provider||usage.provider==='unknown') usage.provider=inferProvider(usage.model);
+      if(!usage.provider||usage.provider==='custom'||usage.provider==='unknown') usage.provider=inferProvider(usage.model);
       return usage;
     }finally{
       if(activeRequest===request) activeRequest=null;
@@ -599,7 +599,7 @@ var receipt_default = `function createTokenCostReceiptPresetDefinitions(){
     try{
       if(!context.chatId) throw new Error('현재 채팅 ID를 찾지 못했습니다. 채팅을 다시 선택해 주세요.');
       let usage=null, source='';
-      if(!isConversation&&sources.rpScreen){ usage=await marinara.receipt.screenUsage(messageElement); if(usage) source='screen'; }
+      if(!isConversation&&sources.rpScreen){ usage=await marinara.receipt.screenUsage(messageElement,inferProvider); if(usage) source='screen'; }
       const allowPeek=isConversation?sources.conversationPeek:sources.rpPeekFallback;
       if(!usage&&allowPeek){ button.setAttribute('aria-busy','true'); try{usage=await usageFromPeek(messageId,context.chatId);source='peek'}finally{if(receiptContext===context)button.removeAttribute('aria-busy')} }
       if(!receiptContextIsCurrent(context)) return;
@@ -1143,8 +1143,11 @@ function mount(ctx, original, win = window) {
   const receipt = {
     currentChatId: source.chat,
     consumeRevision: () => source.consumeRevision(),
-    async screenUsage(element) {
-      return mapUsage(await select(element));
+    async screenUsage(element, inferProvider) {
+      const usage = mapUsage(await select(element));
+      if (usage)
+        usage.provider = inferProvider(usage.model);
+      return usage;
     }
   };
   async function route(input, init = {}) {

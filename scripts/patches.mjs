@@ -8,12 +8,7 @@ export const PATCHES = [
   {
     id: 'screen-usage',
     anchor: 'usage=usageFromScreen(messageElement);',
-    replacement: 'usage=await marinara.receipt.screenUsage(messageElement);',
-  },
-  {
-    id: 'custom-provider-provenance',
-    anchor: "if(!usage.provider||usage.provider==='custom'||usage.provider==='unknown') usage.provider=inferProvider(usage.model);",
-    replacement: "if(!usage.provider||usage.provider==='unknown') usage.provider=inferProvider(usage.model);",
+    replacement: 'usage=await marinara.receipt.screenUsage(messageElement,inferProvider);',
   },
   {
     id: 'swipe-metadata-invalidation',

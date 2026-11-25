@@ -132,7 +132,12 @@ export function mount(ctx, original, win = window) {
   const receipt = {
     currentChatId: source.chat,
     consumeRevision: () => source.consumeRevision(),
-    async screenUsage(element) { return mapUsage(await select(element)); },
+    async screenUsage(element, inferProvider) {
+      const usage = mapUsage(await select(element));
+      // Original screen usage infers every provider from the displayed model.
+      if (usage) usage.provider = inferProvider(usage.model);
+      return usage;
+    },
   };
   async function route(input, init = {}) {
     if (stopped) throw new DOMException('Aborted', 'AbortError');

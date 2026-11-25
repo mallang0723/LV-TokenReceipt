@@ -1,4 +1,4 @@
-# Token Cost Receipt 3.1.0 → Lumiverse 3.1.0-lv.1-v1 동등성 표
+# Token Cost Receipt 3.1.0 → Lumiverse 3.1.0-lv.1-v2 동등성 표
 
 ## 없음 / 대역 (먼저 보고)
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | Google·Vertex Gemini native의 캐시 읽기·thinking | **대역 — 사용자 승인** | `src/usage.js`: 캐시 읽기/쓰기 0으로 원작에 전달하여 input 차감하지 않음. `total_tokens - prompt_tokens - completion_tokens`가 양수이면 thinking으로 추정, 원작의 출력 합산 경로 재사용. 0 이하·누락·비수치는 추가 합산 안 함. 영수증 **바깥**의 형제 `aside`에 「Gemini 직접 연결: 캐시 토큰 미확인」과 추정 근거 표시. 저장된 프로필/원작 UI/산식 수정 없음. |
 | Vertex 프로토콜 | **대역** | 1.2.5 모델 경로의 publisher 판정에 맞춰 Gemini / Anthropic / OpenAI 방식 분리. native는 원작 Google 공급자, Anthropic 방식은 원작 Anthropic 공급자로 정규화하여 원작 장문 분기 사용. Vertex 원래 경로와 방식은 외부 안내에 표시. 현재 연결 프로필로 과거 메시지 공급자를 추측하지 않음. |
-| 호환 API usage | **대역** | OpenRouter·NanoGPT·custom·Vertex OpenAI는 `usage.provider_raw.prompt_tokens_details.cached_tokens`, `completion_tokens_details.reasoning_tokens`, `cache_read_input_tokens`, `cache_creation_input_tokens` 등을 원작 필드로 전달. completion에 reasoning을 다시 더하지 않음. custom의 실제 공급자 표기를 보존하여 모델 이름만으로 native 요금을 적용하지 않음. |
+| 호환 API usage | **대역** | OpenRouter·NanoGPT·custom·Vertex OpenAI는 `usage.provider_raw.prompt_tokens_details.cached_tokens`, `completion_tokens_details.reasoning_tokens`, `cache_read_input_tokens`, `cache_creation_input_tokens` 등을 원작 필드로 전달. completion에 reasoning을 다시 더하지 않음. 원작 공급자 추론을 그대로 사용: RP 화면은 모델명으로 항상 추론하고, Peek은 provider가 누락·custom·unknown일 때만 추론. 따라서 해당 장문 요금과 공급자 표기도 원작과 동일. Peek의 명시적 openrouter는 원작대로 유지. |
 | Anthropic input | **대역** | Lumiverse 정규화 prompt는 read/write 포함. `provider_raw.input_tokens` 우선, 없으면 합계에서 read/write를 빼서 원작 `adjustment:none`이 기대하는 순수 input으로 변환. Vertex Anthropic도 동일. |
 | RP / 대화모드 | **대역** | Lumiverse MinimalMessage를 RP, BubbleMessage를 대화모드로 대응. 원작 영수증 SVG·클릭 handler를 메시지 footer의 확장 소유 DOM에 그대로 생성. RP 화면 정보는 최근 50개 host store의 `extra.usage`/`extra.generationMetrics`를 화면 대역으로 사용. 오래된 메시지는 클릭할 때만 작은 제한 조회. |
 | Peek Prompt | **대역** | 해당 메시지의 저장 usage만 조회. 원작에는 전체 prompt 응답이지만 영수증이 사용하는 `generationInfo`만 같은 모양으로 제공. 전체 프롬프트나 대화 전체를 내려받지 않음. 세 개 조회 checkbox와 기본값은 모두 유지. |
@@ -25,13 +25,12 @@
 
 - `src/vendor/token-cost-receipt-3.1.0/` **23개 전부 바이트 동일**, SHA-256 핀 + 원작 커밋 `git show` 비교. 루트 LICENSE도 원작과 동일. 원작 저장소 안내 3파일만 제외(AGENTS.md, CLAUDE.md, GEMINI.md); 나머지 트리 전부 보존.
 - `verify:original`은 누락·추가·변경과 패치 앵커 중복/누락 시 실패. `pretest`와 Bun 시험에 연결. 원작 저장소가 없으면 byte 비교를 생략하지 않고 실패.
-- `scripts/patches.mjs`가 빌드 사본에만 아래 4개 앵커 패치를 적용. vendor는 수정하지 않음. HTML·CSS·문구·버튼·계산식은 원작 그대로.
+- `scripts/patches.mjs`가 빌드 사본에만 아래 3개 앵커 패치를 적용. vendor는 수정하지 않음. HTML·CSS·문구·버튼·계산식은 원작 그대로.
 
 | 패치 ID | 앵커 / 변경 |
 |---|---|
 | active-chat | `return activeSidebarChatId()||latestRequestedChatId();` → 어댑터 `currentChatId()` |
-| screen-usage | `usage=usageFromScreen(messageElement);` → `await marinara.receipt.screenUsage(messageElement)`; 저장 usage 스키마·제한 조회 대응 |
-| custom-provider-provenance | Peek의 provider fallback 조건에서 `custom` 제외. 실제 호환 공급자를 모델 이름만으로 Google/Anthropic으로 바꾸지 않음 |
+| screen-usage | `usage=usageFromScreen(messageElement);` → `await marinara.receipt.screenUsage(messageElement,inferProvider)`; 저장 usage 스키마·제한 조회 대응, 원작 `inferProvider`로 화면 공급자 추론 |
 | swipe-metadata-invalidation | `let cache=chatMessageCaches.get(chatId);` 앞에 revision 검사·이전 cache 폐기 추가 |
 
 ## 모든 화면·버튼·설정·기능
@@ -151,8 +150,9 @@
 
 ## 검증 / 제한
 
-- `bun run verify:original`: 파일 23 / 동일 23 / 커밋 비교 23 / 앵커 패치 4.
-- `bun test`: **40개 통과, 실패 0**. 원작 7 suite, byte·변조 검증, 실제 호스트 parser, native/compatible/Vertex usage, swipe/light, bounded lookup·TTL·실패·늦은 응답, backend 사용자/세션 격리, 원작 DOM·저장·help/settings·해제·HTTP 번들 실행 포함.
+- `bun run verify:original`: 파일 23 / 동일 23 / 커밋 비교 23 / 앵커 패치 3.
+- `bun test`: **58개 통과, 실패 0**. 원작 7 suite, byte·변조 검증, 실제 호스트 parser, native/compatible/Vertex usage, swipe/light, bounded lookup·TTL·실패·늦은 응답, backend 사용자/세션 격리, 원작 DOM·저장·help/settings·해제·HTTP 번들 실행 포함.
+- 공급자 추론 회귀: source/dist 양쪽에서 custom·OpenRouter RP와 custom Peek의 300K 입력을 검증. GPT-5.5는 `openai` 표기, 입력 USD 3.000000 + 출력 200 tok USD 0.009000 = **USD 3.009000**, >272K 장문 요금 적용. Haiku 5.5·Gemini 3.1 Pro의 장문 요금과 추론 공급자 표기도 검증.
 - `bun run build` 및 `bun run verify:dist`: 추적 대상 dist 두 파일의 byte 재현 검사. JavaScript 소스만 사용하므로 tsc 대상 없음.
 - 비보안 문맥: `randomUUID` → `getRandomValues` → 시각/순번/난수 fallback. 테스트에 HTTP window와 UUID 부재 포함.
 - 폰: 원작 520px media query·safe-area·70vh 유지. 외부 안내는 viewport 폭 이내 및 영수증 위/아래 배치. 390×844 DOM 실행 시험은 실제 브라우저 레이아웃 시험을 대신하지 않는다.

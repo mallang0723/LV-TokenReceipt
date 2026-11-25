@@ -2,13 +2,13 @@
 
 Private personal Lumiverse/Spindle port of [minikkeuen/Marinara-token-cost-receipt](https://github.com/minikkeuen/Marinara-token-cost-receipt), original **3.1.0**, commit `6208dccbed669b417e4160675d486a02645895c8`.
 
-Port version: **3.1.0-lv.1-v1**. Minimum Lumiverse: **1.2.5**.
+Port version: **3.1.0-lv.1-v2**. Minimum Lumiverse: **1.2.5**.
 
 The original receipt, help, source settings, model prices, 42 presets, exchange rates and pricing rules run from the preserved original source. The receipt icon appears in each assistant message footer. Minimal display uses the RP settings; bubble display uses the conversation setting. The backend stores per-user settings; the frontend adapts saved usage and runs the original UI. No new model requests are made.
 
 Google-native and Vertex Gemini-native connections in Lumiverse 1.2.5 lose cache and thinking counters. As approved for this port, cache-read deduction is disabled for these receipts, and positive `total − prompt − completion` is treated as estimated thinking. A separate note beside the original receipt clearly marks this. OpenAI-compatible transports retain raw cache/reasoning fields and do not add reasoning to completion a second time. Vertex Anthropic and OpenAI modes are distinguished from native Gemini.
 
-See the [complete parity table and four anchor patches](docs/token-cost-receipt-3.1.0-parity.md). All 23 vendor files, including the original screenshots and seven test suites, remain byte-identical. LICENSE is retained unchanged. The original repository instruction documents are not extension assets and are excluded.
+See the [complete parity table and three anchor patches](docs/token-cost-receipt-3.1.0-parity.md). All 23 vendor files, including the original screenshots and seven test suites, remain byte-identical. LICENSE is retained unchanged. The original repository instruction documents are not extension assets and are excluded.
 
 ## Use and verification
 
