@@ -34,13 +34,14 @@ export const PATCHES = [
     id: 'pricing-bridge',
     anchor: '    updateAllFx(false).catch(()=>{});',
     replacement: `    marinara.receipt.pricing?.({compute,profileFor,currentPreset,effectivePreset,profileCurrency,money,won,supportsFx,inferProvider,
+      profiles:()=>Object.entries(cfg.profiles||{}).map(([key,p])=>({key,currency:profileCurrency(p)})),
       hasProfile:g=>Object.keys(cfg.profiles||{}).some(key=>key.endsWith('::'+g.model))});
     updateAllFx(false).catch(()=>{});`,
   },
   {
-    id: 'receipt-companion',
-    anchor: '    const suggested=currentPreset(g);',
-    replacement: '    marinara.receipt.rendered?.(g,{total:c.total,currency});\n    const suggested=currentPreset(g);',
+    id: 'receipt-inline',
+    anchor: "    const selectedPreset=()=>PRESETS.find(item=>item.id===body.querySelector('[name=preset]').value);",
+    replacement: "    marinara.receipt.rendered?.(g,{total:c.total,currency},body);\n    const selectedPreset=()=>PRESETS.find(item=>item.id===body.querySelector('[name=preset]').value);",
   },
   {
     id: 'companion-pointer',

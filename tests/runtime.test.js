@@ -9,16 +9,16 @@ import { uid } from '../src/storage.js';
 const vendor = 'src/vendor/token-cost-receipt-3.1.0/';
 const original = readFileSync(vendor + 'presets.js', 'utf8') + '\n' + applyPatches(readFileSync(vendor + 'extension.js', 'utf8'));
 const tick = () => new Promise(resolve => setTimeout(resolve, 20));
-const msg = (id = 'm1', provider = 'google', model = 'gemini-4-argon') => ({ id, chat_id: 'chat1', swipe_id: 0,
+const msg = (id = 'm1', provider = 'google', model = 'gemini-4-argon') => ({ id, chat_id: 'chat1', is_user: false, swipe_id: 0,
   send_date: 1794000000, index_in_chat: 1, extra: { generationMetrics: { provider, model },
     usage: { prompt_tokens: 1000, completion_tokens: 200, total_tokens: 1700 } } });
 
-async function harness({ bubble = false, rows = [msg()], sources, failStorage = false, compiled = false, hubState = {}, width = 390, missingUI = false } = {}) {
+async function harness({ bubble = false, rows = [msg()], sources, failStorage = false, compiled = false, hubState = {}, width = 390, missingUI = false, profiles = {} } = {}) {
   const win = new Window({ url: 'http://tailscale.test', width, height: 844,
     settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true } });
   const net = [], writes = [], events = new Map(), backendListeners = new Set();
   let activeChat = 'chat1', stateHandler;
-  let saved = { config: { sources, fxRates: {
+  let saved = { config: { sources, profiles, fxRates: {
     USD: { rate: 1300, updatedAt: Date.now() }, CNY: { rate: 180, updatedAt: Date.now() },
   } } };
   win.fetch = async (url, init) => {
@@ -87,7 +87,7 @@ async function harness({ bubble = false, rows = [msg()], sources, failStorage = 
   };
 }
 
-test('original receipt, help, settings, 42 presets, save/recalculate and external native note', async () => {
+test('original receipt, help, settings, 42 presets, save/recalculate and inline native note', async () => {
   const h = await harness();
   try {
     expect(h.button()).toBeTruthy(); expect(h.net).toHaveLength(0);
@@ -95,11 +95,12 @@ test('original receipt, help, settings, 42 presets, save/recalculate and externa
     expect(h.root().hidden).toBe(false);
     expect(h.root().textContent).toContain('700 tok');
     expect(h.root().querySelectorAll('.tr-usage')[1].textContent).toContain('미확인');
-    expect(h.root().textContent).not.toContain('Gemini 직접 연결');
+    expect(h.root().textContent).toContain('Gemini 직접 연결');
     const note = h.win.document.querySelector('.lv-receipt-note');
     expect(note.hidden).toBe(false); expect(note.textContent).toContain('캐시 토큰 미확인');
-    expect(note.parentElement).toBe(h.card.querySelector('[data-lv-receipt]'));
-    await h.click('[data-act="help"]'); expect(h.root().textContent).toContain('간단 설정'); expect(note.hidden).toBe(true);
+    expect(note.parentElement).toBe(h.root().querySelector('.tr-body'));
+    expect(h.root().querySelector('.tr-total').nextElementSibling).toBe(note);
+    await h.click('[data-act="help"]'); expect(h.root().textContent).toContain('간단 설정'); expect(note.isConnected).toBe(false);
     await h.click('[data-act="settings"]');
     expect(h.root().querySelector('[name="rpScreen"]').checked).toBe(true);
     expect(h.root().querySelector('[name="rpPeekFallback"]').checked).toBe(false);
@@ -114,7 +115,7 @@ test('original receipt, help, settings, 42 presets, save/recalculate and externa
     await h.click('[data-act="fx"]'); expect(h.net).toHaveLength(1);
     expect(h.net[0].url).toContain('frankfurter');
     expect(h.net[0].init.credentials).toBe('omit');
-    await h.click('[data-act="close"]'); expect(h.root().hidden).toBe(true); expect(note.hidden).toBe(true);
+    await h.click('[data-act="close"]'); expect(h.root().hidden).toBe(true); expect(note.isConnected).toBe(false);
   } finally { await h.stop(); }
 });
 
@@ -278,7 +279,7 @@ test('built frontend entry executes the original in an HTTP window and cleans up
 });
 
 for (const compiled of [false, true]) {
-  test(`turn companion and extension hub use original prices and FX: ${compiled ? 'dist' : 'source'}`, async () => {
+  test(`inline turn price and extension hub use original prices and FX: ${compiled ? 'dist' : 'source'}`, async () => {
     const base = { v: 1, reportId: 'r1', userId: 'user1', chatId: 'chat1', extensionId: 'st_translator', feature: '번역',
       model: 'gpt-5.5', provider: 'openai', usage: { prompt: 1000, completion: 200, total: 1200 }, at: new Date().toISOString() };
     const h = await harness({ compiled, rows: [msg('m1', 'openai', 'gpt-5.5')], hubState: {
@@ -286,11 +287,10 @@ for (const compiled of [false, true]) {
         { ...base, reportId: 'r3', chatId: undefined, model: 'gemini-3.1-pro-preview', provider: 'google', usage: { prompt: 1000, completion: 200, total: 1700 } }],
     } });
     const field = name => h.win.document.querySelector(`[data-hub="${name}"]`);
-    const companion = () => h.win.document.querySelector('.lv-turn-companion');
+    const turnLine = () => h.root().querySelector('.lv-turn-line');
     try {
       await h.click();
-      expect(companion().parentElement).toBe(h.card.querySelector('[data-lv-receipt]'));
-      expect(companion().textContent).toContain('꺼짐');
+      expect(turnLine()).toBeNull();
       h.root().querySelector('[name="preset"]').value = 'gpt-5.5';
       await h.click('[data-act="load-preset"]'); await h.click('[data-act="save"]');
       expect(h.root().querySelector('.tr-total').textContent).toContain('USD 0.0110');
@@ -298,16 +298,16 @@ for (const compiled of [false, true]) {
       expect(field('rows').textContent).toContain('1회'); expect(field('rows').textContent).toContain('1,200 tok');
       expect(field('summary').textContent).toContain('USD 0.0110'); expect(field('summary').textContent).toContain('14.30');
       field('price').value = '0.5'; await h.click('[data-hub="save-turn"]');
-      expect(companion().textContent).toContain('USD 0.5110');
+      expect(turnLine().textContent).toContain('USD 0.5110');
       expect(field('summary').textContent).toContain('USD 0.5110');
-      // The original remains the token-only receipt; the companion names the combined amount.
+      // The original total stays token-only; the following line names the combined amount.
       expect(h.root().querySelector('.tr-total').textContent).toContain('USD 0.0110');
-      expect(h.root().textContent).not.toContain('턴당');
+      expect(h.root().querySelector('.tr-total').nextElementSibling).toBe(turnLine());
       field('only').checked = true; await h.click('[data-hub="save-turn"]');
-      expect(companion().textContent).toContain('토큰 요금 제외'); expect(companion().textContent).toContain('USD 0.5000');
+      expect(turnLine().textContent).toContain('토큰 요금 제외'); expect(turnLine().textContent).toContain('USD 0.5000');
       expect(field('summary').textContent).toContain('USD 0.5000');
       field('price').value = ''; await h.click('[data-hub="save-turn"]');
-      expect(companion().textContent).toContain('꺼짐'); expect(field('summary').textContent).toContain('USD 0.0110');
+      expect(turnLine()).toBeNull(); expect(field('summary').textContent).toContain('USD 0.0110');
       field('scope').value = 'all'; field('scope').dispatchEvent(new h.win.Event('change'));
       expect(field('rows').textContent).toContain('3회'); expect(field('rows').textContent).toContain('캐시 미확인');
       expect(field('summary').textContent).toContain('USD 0.0324');
@@ -332,7 +332,7 @@ for (const compiled of [false, true]) {
 for (const compiled of [false, true]) {
   for (const width of [360, 390, 1280]) {
     test(`drawer hub never floats over input: ${compiled ? 'dist' : 'source'} width ${width}`, async () => {
-      const h = await harness({ compiled, width });
+      const h = await harness({ compiled, width, hubState: { turns: { 'google::gemini-4-argon': { price: 0.5, only: false } } } });
       const own = () => [...h.win.document.querySelectorAll('[class*="lv-"]')];
       const noFloatingUI = () => {
         for (const node of own()) expect(['fixed', 'absolute', 'sticky']).not.toContain(h.win.getComputedStyle(node).position);
@@ -353,13 +353,16 @@ for (const compiled of [false, true]) {
         await h.openHub(); expect(h.drawerRoot.hidden).toBe(false);
         noFloatingUI(); h.drawerRoot.hidden = true;
         await h.click();
-        const companion = h.win.document.querySelector('.lv-turn-companion');
-        expect(companion.hidden).toBe(false);
-        expect(companion.parentElement).toBe(h.card.querySelector('[data-lv-receipt]'));
-        expect(h.inputBar.contains(companion)).toBe(false);
+        const line = h.root().querySelector('.lv-turn-line');
+        expect(line).toBeTruthy();
+        expect(line.parentElement).toBe(h.root().querySelector('.tr-body'));
+        expect(h.root().querySelector('.tr-total').nextElementSibling).toBe(line);
+        expect(h.root().querySelector('.lv-receipt-note')).toBeTruthy();
+        expect(h.win.document.querySelector('.lv-turn-companion')).toBeNull();
+        expect(h.inputBar.contains(line)).toBe(false);
         noFloatingUI();
-        await h.click('.lv-turn-companion button'); expect(h.drawerRoot.hidden).toBe(false);
-        await h.click('[data-act="close"]'); expect(companion.hidden).toBe(true);
+        await h.click('.lv-turn-line button'); expect(h.drawerRoot.hidden).toBe(false);
+        await h.click('[data-act="close"]'); expect(line.isConnected).toBe(false);
         h.drawerRoot.hidden = true;
         h.input.focus(); h.input.value = '입력 가능'; expect(h.win.document.activeElement).toBe(h.input);
         noFloatingUI();
@@ -369,13 +372,73 @@ for (const compiled of [false, true]) {
     });
   }
   test(`missing placement APIs never create a floating fallback: ${compiled ? 'dist' : 'source'}`, async () => {
-    const h = await harness({ compiled, missingUI: true });
+    const h = await harness({ compiled, missingUI: true, hubState: { turns: { 'google::gemini-4-argon': { price: 0.5 } } } });
     try {
       expect(h.win.document.querySelector('.lv-usage-panel')).toBeNull();
       expect(h.win.document.querySelector('.lv-usage-open')).toBeNull();
       await h.click(); expect(h.root().hidden).toBe(false);
-      await h.click('.lv-turn-companion button');
+      await h.click('.lv-turn-line button');
       expect(h.win.document.querySelector('.lv-usage-panel')).toBeNull();
+    } finally { await h.stop(); }
+  });
+}
+
+for (const compiled of [false, true]) {
+  test(`drawer seeds latest assistant usage and saved profiles before opening a receipt: ${compiled ? 'dist' : 'source'}`, async () => {
+    const h = await harness({ compiled, rows: [msg('m1', 'openai', 'gpt-5.5'),
+      msg('m2', 'custom', 'gpt-5.4'), { ...msg('m3', 'google', 'gemini-4-argon'), is_user: true },
+      { ...msg('m4', 'anthropic', 'claude-haiku-5-5'), chat_id: 'foreign-chat' }],
+      profiles: { 'anthropic::claude-haiku-5-5': { currency: 'CNY', input: 1, output: 2 } } });
+    try {
+      expect(h.root().hidden).toBe(true);
+      await h.openHub();
+      const model = h.drawerRoot.querySelector('[data-hub="model"]');
+      expect([...model.options].map(o => o.value)).toEqual(['custom::gpt-5.4', 'anthropic::claude-haiku-5-5']);
+      expect(model.value).toBe('custom::gpt-5.4');
+      expect(h.root().hidden).toBe(true); expect(h.net).toHaveLength(0);
+      // Refresh takes current chat/swipe usage, never the last-opened popup or a user message.
+      h.rows[1].extra.generationMetrics.model = 'gpt-5.5';
+      await h.openHub(); expect([...model.options].map(o => o.value)).toContain('custom::gpt-5.5');
+      await h.switchChat('empty-chat'); await h.openHub();
+      expect([...model.options].map(o => o.value)).toEqual(['anthropic::claude-haiku-5-5']);
+      expect(h.drawerRoot.querySelector('[data-hub="currency"]').textContent).toContain('CNY');
+    } finally { await h.stop(); }
+  });
+
+  test(`popup turn row is conditional, inline, and removable without changing original markup: ${compiled ? 'dist' : 'source'}`, async () => {
+    const h = await harness({ compiled, rows: [msg('m1', 'openai', 'gpt-5.5')],
+      profiles: { 'openai::gpt-5.5': { input: 0.2, output: 0, currency: 'USD' } } });
+    const field = key => h.drawerRoot.querySelector(`[data-hub="${key}"]`);
+    try {
+      await h.openHub();
+      expect(field('model').value).toBe('openai::gpt-5.5');
+      await h.click();
+      const body = h.root().querySelector('.tr-body');
+      const before = body.innerHTML, geometry = h.root().getAttribute('style');
+      expect(h.root().querySelector('.lv-turn-line')).toBeNull();
+      for (const only of [false, true]) {
+        field('price').value = '0.5'; field('only').checked = only;
+        await h.click('[data-hub="save-turn"]');
+        const line = h.root().querySelector('.tr-total').nextElementSibling;
+        expect(line.className).toBe('lv-turn-line');
+        expect(line.textContent).toContain('턴당 USD 0.5000');
+        expect(line.textContent).toContain(only ? '적용 합계 USD 0.5000' : '적용 합계 USD 0.5002');
+        expect(line.textContent).toContain('약 ₩650');
+        expect(line.textContent.includes('토큰 요금 제외')).toBe(only);
+        expect(h.root().getAttribute('style')).toBe(geometry);
+        expect(h.win.document.querySelector('.lv-turn-companion')).toBeNull();
+        h.drawerRoot.hidden = true;
+        await h.click('.lv-turn-line button'); expect(h.drawerRoot.hidden).toBe(false);
+      }
+      field('price').value = ''; await h.click('[data-hub="save-turn"]');
+      expect(body.querySelector('.lv-turn-line')).toBeNull();
+      expect(body.innerHTML).toBe(before);
+      expect(h.root().getAttribute('style')).toBe(geometry);
+      // Zero remains an enabled price; turning it off must not leave even a settings link.
+      field('price').value = '0'; field('only').checked = true; await h.click('[data-hub="save-turn"]');
+      expect(body.querySelector('.lv-turn-line').textContent).toContain('적용 합계 USD 0.000000');
+      await h.click('[data-act="help"]'); expect(h.root().querySelector('.lv-turn-line')).toBeNull();
+      await h.click('[data-act="help"]'); expect(h.root().querySelectorAll('.lv-turn-line')).toHaveLength(1);
     } finally { await h.stop(); }
   });
 }

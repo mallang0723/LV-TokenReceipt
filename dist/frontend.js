@@ -475,7 +475,6 @@ var receipt_default = `function createTokenCostReceiptPresetDefinitions(){
   function render(m,g,source){
     setPanelView('receipt');
     const p=profileFor(g), currency=profileCurrency(p), fx=fxFor(currency), c=compute(g,p), configured=[p.input,p.read,p.write,p.output].some(x=>num(x)>0);
-    marinara.receipt.rendered?.(g,{total:c.total,currency});
     const suggested=currentPreset(g);
     const presetOptions=PRESET_GROUPS.map(group=>\`<optgroup label="\${esc(group.label)}">\${group.items.filter(item=>presetIsActive(item)).map(item=>\`<option value="\${esc(item.id)}" \${suggested?.id===item.id?'selected':''}>\${esc(item.label)}\${suggested?.id===item.id?' (현재 모델)':''}</option>\`).join('')}</optgroup>\`).join('');
     body.innerHTML=\`<div class="tr-title">\${esc(g.provider||'unknown')} · \${esc(g.model||'unknown model')}</div>
@@ -495,6 +494,7 @@ var receipt_default = `function createTokenCostReceiptPresetDefinitions(){
       <label>캐시 쓰기<input name="write" type="number" step="any" value="\${num(p.write)}"></label><label>출력 (추론 포함)<input name="output" type="number" step="any" value="\${num(p.output)}"></label></div>
       <label>통화<select name="currency"><option value="USD" \${currency==='USD'?'selected':''}>USD (미국 달러)</option><option value="CNY" \${currency==='CNY'?'selected':''}>CNY (중국 위안화)</option></select></label><label>API input 포함 관계<select name="adjustment"><option value="none" \${p.adjustment==='none'?'selected':''}>그대로 과금 (차감 없음)</option><option value="subtract-read" \${p.adjustment==='subtract-read'?'selected':''}>cache read를 input에서 차감</option><option value="subtract-both" \${p.adjustment==='subtract-both'?'selected':''}>cache read + write를 input에서 차감</option></select></label>
       <button data-act="save">저장·재계산</button> \${supportsFx(currency)?'<button data-act="fx">현재 환율 갱신</button>':''}</details>\`;
+    marinara.receipt.rendered?.(g,{total:c.total,currency},body);
     const selectedPreset=()=>PRESETS.find(item=>item.id===body.querySelector('[name=preset]').value);
     const syncCacheTtlVisibility=()=>{
       const preset=selectedPreset(), visible=String(g.provider||'').toLowerCase()==='anthropic'||preset?.write1h!=null;
@@ -683,6 +683,7 @@ var receipt_default = `function createTokenCostReceiptPresetDefinitions(){
     const savedConfig=state?.config||{};
     cfg={...defaults,...savedConfig,sources:{...defaults.sources,...(savedConfig.sources||{})}};
     marinara.receipt.pricing?.({compute,profileFor,currentPreset,effectivePreset,profileCurrency,money,won,supportsFx,inferProvider,
+      profiles:()=>Object.entries(cfg.profiles||{}).map(([key,p])=>({key,currency:profileCurrency(p)})),
       hasProfile:g=>Object.keys(cfg.profiles||{}).some(key=>key.endsWith('::'+g.model))});
     updateAllFx(false).catch(()=>{});
   }).catch(()=>{});
@@ -1007,15 +1008,17 @@ function aggregateReports(reports, engine, turns, { chatId, from = -Infinity, to
 }
 
 // src/hub-ui.js
-function mountHub(ctx, win, currentChat, selectedElement = () => null) {
+function mountHub(ctx, win, currentChat, recentUsage = () => null) {
   const doc = win.document, link = storageLink(ctx, 15000, "token-receipt-hub");
   let data, engine, current, stopped = false, busy = false, loadVersion = 0;
   const style = doc.createElement("style");
   style.textContent = `.lv-receipt-extras{font:12px/1.5 system-ui;color:var(--foreground,#eee);box-sizing:border-box}
 .lv-usage-panel{position:static;width:100%;min-width:0;max-width:100%;padding:12px;overflow-wrap:anywhere}
 .lv-usage-panel table{table-layout:fixed}
-.lv-usage-panel[hidden],.lv-turn-companion[hidden]{display:none}.lv-usage-panel h3{margin:0 0 8px}.lv-usage-panel label{display:block;margin:6px 0}.lv-usage-panel input:not([type=checkbox]),.lv-usage-panel select,.lv-usage-panel textarea{box-sizing:border-box;width:100%;padding:5px;color:inherit;background:var(--secondary,#333);border:1px solid #777;border-radius:4px}.lv-usage-panel button,.lv-turn-companion button{cursor:pointer;color:inherit;background:var(--secondary,#333);border:1px solid #777;border-radius:5px;padding:5px}.lv-usage-panel table{width:100%;border-collapse:collapse}.lv-usage-panel td,.lv-usage-panel th{border-bottom:1px solid #7775;text-align:left;padding:5px;overflow-wrap:anywhere}.lv-usage-panel small{display:block;opacity:.8}
-.lv-turn-companion{position:static;max-width:100%;min-width:0;overflow-wrap:anywhere;padding:4px 0}.lv-turn-companion button{font-size:11px}
+.lv-usage-panel[hidden]{display:none}.lv-usage-panel h3{margin:0 0 8px}.lv-usage-panel label{display:block;margin:6px 0}.lv-usage-panel input:not([type=checkbox]),.lv-usage-panel select,.lv-usage-panel textarea{box-sizing:border-box;width:100%;padding:5px;color:inherit;background:var(--secondary,#333);border:1px solid #777;border-radius:4px}.lv-usage-panel button{cursor:pointer;color:inherit;background:var(--secondary,#333);border:1px solid #777;border-radius:5px;padding:5px}.lv-usage-panel table{width:100%;border-collapse:collapse}.lv-usage-panel td,.lv-usage-panel th{border-bottom:1px solid #7775;text-align:left;padding:5px;overflow-wrap:anywhere}.lv-usage-panel small{display:block;opacity:.8}
+.lv-turn-line,.lv-receipt-note{position:static;overflow-wrap:anywhere;font:11px/1.4 system-ui;margin-top:5px}
+#mari-token-receipt .lv-turn-line button{border:0;padding:0 0 0 6px;text-decoration:underline;background:transparent;font:inherit;cursor:pointer}
+.lv-receipt-note{color:#f5b84b}
 `;
   const panel = doc.createElement("section");
   panel.id = "lv-usage-panel";
@@ -1040,12 +1043,15 @@ function mountHub(ctx, win, currentChat, selectedElement = () => null) {
       <small>보존 범위를 줄이면 오래된 보고가 삭제됩니다. 지출이나 호출 횟수를 제한하지 않습니다.</small>
       <button data-hub="save-retention">보존 설정 저장</button>
     </details>`;
-  const companion = doc.createElement("aside");
-  companion.className = "lv-receipt-extras lv-turn-companion";
-  companion.hidden = true;
-  const messageCost = doc.createElement("div"), edit = doc.createElement("button");
+  const turnLine = doc.createElement("div");
+  turnLine.className = "lv-turn-line";
+  const messageCost = doc.createElement("span"), edit = doc.createElement("button");
+  edit.type = "button";
   edit.textContent = "턴당 가격 설정";
-  companion.append(messageCost, edit);
+  turnLine.append(messageCost, edit);
+  const note = doc.createElement("div");
+  note.className = "lv-receipt-note";
+  note.setAttribute("role", "note");
   doc.head.append(style);
   const el = (key) => panel.querySelector(`[data-hub="${key}"]`);
   const text = (tag, value) => {
@@ -1060,6 +1066,16 @@ function mountHub(ctx, win, currentChat, selectedElement = () => null) {
   function options() {
     const selected = el("model").value;
     const models = new Map;
+    const recent = recentUsage();
+    if (recent) {
+      const key = modelKey(recent);
+      const profile = engine.profileFor({ ...recent, provider: engine.inferProvider(recent.model) });
+      models.set(key, { label: key, currency: engine.profileCurrency(profile) });
+    }
+    for (const profile of engine.profiles())
+      if (!models.has(profile.key)) {
+        models.set(profile.key, { label: profile.key, currency: profile.currency });
+      }
     if (current)
       models.set(current.key, { label: current.key, currency: current.currency });
     for (const report of data?.reports || []) {
@@ -1172,18 +1188,31 @@ function mountHub(ctx, win, currentChat, selectedElement = () => null) {
     if (stopped)
       return;
     const root = doc.getElementById("mari-token-receipt");
-    const anchor = selectedElement();
-    const visible = !!(current && engine && data && root && !root.hidden && root.querySelector(".tr-title") && anchor?.isConnected);
-    if (visible && companion.parentElement !== anchor.parentElement)
-      anchor.parentElement.append(companion);
-    if (companion.hidden === visible)
-      companion.hidden = !visible;
-    if (!visible)
+    const total = current?.body?.querySelector(".tr-total");
+    if (!root || root.hidden || !total?.isConnected || !root.contains(total)) {
+      turnLine.remove();
+      note.remove();
       return;
-    const q = withTurn(current.total, data.turns[current.key]);
-    const value = q.enabled ? `턴당 ${engine.money(q.turnCost, current.currency)}${q.only ? " · 토큰 요금 제외" : " + 토큰 요금"} · 적용 합계 ${amount(q.total, current.currency)} (원작 턴 합계는 토큰 요금)` : "턴당 가격: 꺼짐 · 원작 토큰 요금 적용";
-    if (messageCost.textContent !== value)
-      messageCost.textContent = value;
+    }
+    let after = total;
+    const q = data && engine ? withTurn(current.total, data.turns[current.key]) : null;
+    if (q?.enabled) {
+      const value = `턴당 ${engine.money(q.turnCost, current.currency)}${q.only ? " · 토큰 요금 제외" : ""} · 적용 합계 ${amount(q.total, current.currency)}`;
+      if (messageCost.textContent !== value)
+        messageCost.textContent = value;
+      if (total.nextElementSibling !== turnLine)
+        total.after(turnLine);
+      after = turnLine;
+    } else
+      turnLine.remove();
+    const notes = current.notes?.join(" · ");
+    if (notes) {
+      if (note.textContent !== notes)
+        note.textContent = notes;
+      if (after.nextElementSibling !== note)
+        after.after(note);
+    } else
+      note.remove();
   }
   const entries = addEntries(ctx, panel, () => {
     if (!busy && !stopped)
@@ -1194,13 +1223,16 @@ function mountHub(ctx, win, currentChat, selectedElement = () => null) {
       engine = value;
       request();
     },
-    rendered(g, cost) {
-      current = { ...cost, key: modelKey(g) };
+    rendered(g, cost, body) {
+      current = { ...cost, key: modelKey(g), body, notes: g.notes };
       if (data && engine)
         render();
+      else
+        sync();
     },
     sync,
     chatChanged() {
+      current = null;
       render();
     },
     attachStatus(node) {
@@ -1211,7 +1243,8 @@ function mountHub(ctx, win, currentChat, selectedElement = () => null) {
       entries.dispose();
       link.dispose();
       panel.remove();
-      companion.remove();
+      turnLine.remove();
+      note.remove();
       style.remove();
     }
   };
@@ -1361,7 +1394,16 @@ function mount(ctx, original, win = window) {
   const storage = storageLink(ctx);
   const fetchBase = win.fetch.bind(win);
   const source = messageSource(ctx, fetchBase);
-  const hub = mountHub(ctx, win, source.chat, () => selectedElement);
+  const hub = mountHub(ctx, win, source.chat, () => {
+    for (const message of source.recent().slice().reverse()) {
+      if (message.is_user !== false || message.is_system === true)
+        continue;
+      const usage = mapUsage(message);
+      if (usage)
+        return usage;
+    }
+    return null;
+  });
   const disposers = [() => hub.dispose()];
   const wrappers = new Map;
   const requests = new Set;
@@ -1377,14 +1419,9 @@ function mount(ctx, original, win = window) {
 .lv-receipt-bridge button{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:5px;border:0;border-radius:7px;background:transparent;color:inherit;cursor:pointer}
 .lv-receipt-bridge button:hover{background:#8882}.lv-receipt-bridge button:focus-visible{outline:2px solid currentColor}
 .lv-receipt-usage{opacity:.65;overflow-wrap:anywhere}.lv-receipt-time{opacity:.65}
-.lv-receipt-note{position:static;box-sizing:border-box;max-width:100%;padding:8px 10px;border:1px solid #b8954b;border-radius:8px;background:#252116;color:#ffe4a2;font:11px/1.4 system-ui;overflow-wrap:anywhere;pointer-events:none}
-.lv-receipt-note[hidden]{display:none}.lv-receipt-status{position:static;max-width:100%;padding:12px;background:#252525;color:#fff;border:1px solid #888;border-radius:8px;font:12px/1.5 system-ui}
+.lv-receipt-status{position:static;max-width:100%;padding:12px;background:#252525;color:#fff;border:1px solid #888;border-radius:8px;font:12px/1.5 system-ui}
 `;
   doc.head.append(style);
-  const note = doc.createElement("aside");
-  note.className = "lv-receipt-note";
-  note.hidden = true;
-  note.setAttribute("role", "note");
   const status = doc.createElement("div");
   status.className = "lv-receipt-status";
   status.hidden = true;
@@ -1394,23 +1431,8 @@ function mount(ctx, original, win = window) {
     doc.getElementById(ROOT)?.querySelector('[data-act="close"]')?.click();
     selected = null;
     selectedElement = null;
-    note.hidden = true;
-  };
-  function showNote() {
     hub.sync();
-    const root = doc.getElementById(ROOT);
-    const notes = selected && mapUsage(selected)?.notes;
-    const visible = !!(root && !root.hidden && selectedElement?.isConnected && notes?.length && root.querySelector(".tr-title"));
-    if (note.hidden === visible)
-      note.hidden = !visible;
-    if (!visible)
-      return;
-    const text = notes.join(" · ");
-    if (note.textContent !== text)
-      note.textContent = text;
-    if (note.parentElement !== selectedElement.parentElement)
-      selectedElement.parentElement.append(note);
-  }
+  };
   function indexFor(card) {
     const segment = [...card.querySelectorAll("span")].find((el) => /^#\d+$/.test(el.textContent.trim()));
     return segment ? Number(segment.textContent.trim().slice(1)) : undefined;
@@ -1491,7 +1513,7 @@ function mount(ctx, original, win = window) {
       }
       createBridge(card, id, live, signature);
     }
-    showNote();
+    hub.sync();
   }
   function schedule() {
     if (scheduled || stopped)
@@ -1513,7 +1535,7 @@ function mount(ctx, original, win = window) {
   }
   const receipt = {
     pricing: (value) => hub.pricing(value),
-    rendered: (usage, cost) => hub.rendered(usage, cost),
+    rendered: (usage, cost, body) => hub.rendered(usage, cost, body),
     currentChatId: source.chat,
     consumeRevision: () => source.consumeRevision(),
     async screenUsage(element, inferProvider) {
@@ -1607,9 +1629,6 @@ function mount(ctx, original, win = window) {
     }
   }
   const ready = begin();
-  const onResize = () => showNote();
-  win.addEventListener("resize", onResize);
-  disposers.push(() => win.removeEventListener("resize", onResize));
   disposers.push(ctx.state.subscribe("chat.active", () => {
     close();
     source.invalidate();
@@ -1651,7 +1670,6 @@ function mount(ctx, original, win = window) {
     for (const { wrapper } of wrappers.values())
       wrapper.remove();
     wrappers.clear();
-    note.remove();
     style.remove();
     status.remove();
   };

@@ -12,7 +12,14 @@ export function mount(ctx, original, win = window) {
   const storage = storageLink(ctx);
   const fetchBase = win.fetch.bind(win);
   const source = messageSource(ctx, fetchBase);
-  const hub = mountHub(ctx, win, source.chat, () => selectedElement);
+  const hub = mountHub(ctx, win, source.chat, () => {
+    for (const message of source.recent().slice().reverse()) {
+      if (message.is_user !== false || message.is_system === true) continue;
+      const usage = mapUsage(message);
+      if (usage) return usage;
+    }
+    return null;
+  });
   const disposers = [() => hub.dispose()];
   const wrappers = new Map();
   const requests = new Set();
@@ -29,31 +36,16 @@ export function mount(ctx, original, win = window) {
 .lv-receipt-bridge button{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:5px;border:0;border-radius:7px;background:transparent;color:inherit;cursor:pointer}
 .lv-receipt-bridge button:hover{background:#8882}.lv-receipt-bridge button:focus-visible{outline:2px solid currentColor}
 .lv-receipt-usage{opacity:.65;overflow-wrap:anywhere}.lv-receipt-time{opacity:.65}
-.lv-receipt-note{position:static;box-sizing:border-box;max-width:100%;padding:8px 10px;border:1px solid #b8954b;border-radius:8px;background:#252116;color:#ffe4a2;font:11px/1.4 system-ui;overflow-wrap:anywhere;pointer-events:none}
-.lv-receipt-note[hidden]{display:none}.lv-receipt-status{position:static;max-width:100%;padding:12px;background:#252525;color:#fff;border:1px solid #888;border-radius:8px;font:12px/1.5 system-ui}
+.lv-receipt-status{position:static;max-width:100%;padding:12px;background:#252525;color:#fff;border:1px solid #888;border-radius:8px;font:12px/1.5 system-ui}
 `;
   doc.head.append(style);
-  const note = doc.createElement('aside'); note.className = 'lv-receipt-note'; note.hidden = true;
-  note.setAttribute('role', 'note');
   const status = doc.createElement('div'); status.className = 'lv-receipt-status'; status.hidden = true; hub.attachStatus(status);
 
   const close = () => {
     selectionVersion++;
     doc.getElementById(ROOT)?.querySelector('[data-act="close"]')?.click();
-    selected = null; selectedElement = null; note.hidden = true;
+    selected = null; selectedElement = null; hub.sync();
   };
-  function showNote() {
-    hub.sync();
-    const root = doc.getElementById(ROOT);
-    const notes = selected && mapUsage(selected)?.notes;
-    const visible = !!(root && !root.hidden && selectedElement?.isConnected && notes?.length && root.querySelector('.tr-title'));
-    if (note.hidden === visible) note.hidden = !visible;
-    if (!visible) return;
-    const text = notes.join(' · ');
-    if (note.textContent !== text) note.textContent = text;
-    if (note.parentElement !== selectedElement.parentElement) selectedElement.parentElement.append(note);
-  }
-
   function indexFor(card) {
     const segment = [...card.querySelectorAll('span')].find(el => /^#\d+$/.test(el.textContent.trim()));
     return segment ? Number(segment.textContent.trim().slice(1)) : undefined;
@@ -109,7 +101,7 @@ export function mount(ctx, original, win = window) {
       }
       createBridge(card, id, live, signature);
     }
-    showNote();
+    hub.sync();
   }
   function schedule() {
     if (scheduled || stopped) return;
@@ -128,7 +120,7 @@ export function mount(ctx, original, win = window) {
   }
   const receipt = {
     pricing: value => hub.pricing(value),
-    rendered: (usage, cost) => hub.rendered(usage, cost),
+    rendered: (usage, cost, body) => hub.rendered(usage, cost, body),
     currentChatId: source.chat,
     consumeRevision: () => source.consumeRevision(),
     async screenUsage(element, inferProvider) {
@@ -199,8 +191,6 @@ export function mount(ctx, original, win = window) {
     }
   }
   const ready = begin();
-  const onResize = () => showNote(); win.addEventListener('resize', onResize);
-  disposers.push(() => win.removeEventListener('resize', onResize));
   disposers.push(ctx.state.subscribe('chat.active', () => { close(); source.invalidate(); hub.chatChanged(); schedule(); }));
   for (const event of ['MESSAGE_EDITED', 'MESSAGE_SWIPED', 'MESSAGE_DELETED', 'GENERATION_ENDED', 'GENERATION_METRICS_READY']) {
     disposers.push(ctx.events.on(event, payload => {
@@ -220,7 +210,7 @@ export function mount(ctx, original, win = window) {
     for (const controller of requests) controller.abort();
     for (const dispose of disposers.splice(0).reverse()) { try { dispose(); } catch {} }
     for (const { wrapper } of wrappers.values()) wrapper.remove(); wrappers.clear();
-    note.remove(); style.remove(); status.remove();
+    style.remove(); status.remove();
   };
   cleanup.ready = ready;
   disposers.push(ctx.events.on('SPINDLE_EXTENSION_STATUS', payload => {

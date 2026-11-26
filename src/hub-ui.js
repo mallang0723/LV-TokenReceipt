@@ -3,15 +3,17 @@ import { storageLink } from './storage.js';
 import { modelKey, withTurn } from './turn-price.js';
 import { aggregateReports, quoteReport } from './hub-pricing.js';
 
-export function mountHub(ctx, win, currentChat, selectedElement = () => null) {
+export function mountHub(ctx, win, currentChat, recentUsage = () => null) {
   const doc = win.document, link = storageLink(ctx, 15000, 'token-receipt-hub');
   let data, engine, current, stopped = false, busy = false, loadVersion = 0;
   const style = doc.createElement('style');
   style.textContent = `.lv-receipt-extras{font:12px/1.5 system-ui;color:var(--foreground,#eee);box-sizing:border-box}
 .lv-usage-panel{position:static;width:100%;min-width:0;max-width:100%;padding:12px;overflow-wrap:anywhere}
 .lv-usage-panel table{table-layout:fixed}
-.lv-usage-panel[hidden],.lv-turn-companion[hidden]{display:none}.lv-usage-panel h3{margin:0 0 8px}.lv-usage-panel label{display:block;margin:6px 0}.lv-usage-panel input:not([type=checkbox]),.lv-usage-panel select,.lv-usage-panel textarea{box-sizing:border-box;width:100%;padding:5px;color:inherit;background:var(--secondary,#333);border:1px solid #777;border-radius:4px}.lv-usage-panel button,.lv-turn-companion button{cursor:pointer;color:inherit;background:var(--secondary,#333);border:1px solid #777;border-radius:5px;padding:5px}.lv-usage-panel table{width:100%;border-collapse:collapse}.lv-usage-panel td,.lv-usage-panel th{border-bottom:1px solid #7775;text-align:left;padding:5px;overflow-wrap:anywhere}.lv-usage-panel small{display:block;opacity:.8}
-.lv-turn-companion{position:static;max-width:100%;min-width:0;overflow-wrap:anywhere;padding:4px 0}.lv-turn-companion button{font-size:11px}
+.lv-usage-panel[hidden]{display:none}.lv-usage-panel h3{margin:0 0 8px}.lv-usage-panel label{display:block;margin:6px 0}.lv-usage-panel input:not([type=checkbox]),.lv-usage-panel select,.lv-usage-panel textarea{box-sizing:border-box;width:100%;padding:5px;color:inherit;background:var(--secondary,#333);border:1px solid #777;border-radius:4px}.lv-usage-panel button{cursor:pointer;color:inherit;background:var(--secondary,#333);border:1px solid #777;border-radius:5px;padding:5px}.lv-usage-panel table{width:100%;border-collapse:collapse}.lv-usage-panel td,.lv-usage-panel th{border-bottom:1px solid #7775;text-align:left;padding:5px;overflow-wrap:anywhere}.lv-usage-panel small{display:block;opacity:.8}
+.lv-turn-line,.lv-receipt-note{position:static;overflow-wrap:anywhere;font:11px/1.4 system-ui;margin-top:5px}
+#mari-token-receipt .lv-turn-line button{border:0;padding:0 0 0 6px;text-decoration:underline;background:transparent;font:inherit;cursor:pointer}
+.lv-receipt-note{color:#f5b84b}
 `;
   const panel = doc.createElement('section'); panel.id = 'lv-usage-panel'; panel.className = 'lv-receipt-extras lv-usage-panel'; panel.hidden = false;
   panel.setAttribute('aria-label', '확장 호출 및 턴당 가격');
@@ -34,9 +36,11 @@ export function mountHub(ctx, win, currentChat, selectedElement = () => null) {
       <small>보존 범위를 줄이면 오래된 보고가 삭제됩니다. 지출이나 호출 횟수를 제한하지 않습니다.</small>
       <button data-hub="save-retention">보존 설정 저장</button>
     </details>`;
-  const companion = doc.createElement('aside'); companion.className = 'lv-receipt-extras lv-turn-companion'; companion.hidden = true;
-  const messageCost = doc.createElement('div'), edit = doc.createElement('button'); edit.textContent = '턴당 가격 설정'; companion.append(messageCost, edit);
-  doc.head.append(style); // The host owns panel placement; the companion stays in the message footer.
+  const turnLine = doc.createElement('div'); turnLine.className = 'lv-turn-line';
+  const messageCost = doc.createElement('span'), edit = doc.createElement('button');
+  edit.type = 'button'; edit.textContent = '턴당 가격 설정'; turnLine.append(messageCost, edit);
+  const note = doc.createElement('div'); note.className = 'lv-receipt-note'; note.setAttribute('role', 'note');
+  doc.head.append(style);
   const el = key => panel.querySelector(`[data-hub="${key}"]`);
   const text = (tag, value) => { const node = doc.createElement(tag); node.textContent = value; return node; };
   const amount = (v, currency) => `${engine.money(v, currency)}${engine.supportsFx(currency) ? ` · ${engine.won(v, currency)}` : ''}`;
@@ -44,6 +48,15 @@ export function mountHub(ctx, win, currentChat, selectedElement = () => null) {
   function options() {
     const selected = el('model').value;
     const models = new Map();
+    const recent = recentUsage();
+    if (recent) {
+      const key = modelKey(recent);
+      const profile = engine.profileFor({ ...recent, provider: engine.inferProvider(recent.model) });
+      models.set(key, { label: key, currency: engine.profileCurrency(profile) });
+    }
+    for (const profile of engine.profiles()) if (!models.has(profile.key)) {
+      models.set(profile.key, { label: profile.key, currency: profile.currency });
+    }
     if (current) models.set(current.key, { label: current.key, currency: current.currency });
     for (const report of data?.reports || []) {
       const q = quoteReport(report, engine, data.turns);
@@ -116,22 +129,31 @@ export function mountHub(ctx, win, currentChat, selectedElement = () => null) {
   function sync() {
     if (stopped) return;
     const root = doc.getElementById('mari-token-receipt');
-    const anchor = selectedElement();
-    const visible = !!(current && engine && data && root && !root.hidden && root.querySelector('.tr-title') && anchor?.isConnected);
-    if (visible && companion.parentElement !== anchor.parentElement) anchor.parentElement.append(companion);
-    if (companion.hidden === visible) companion.hidden = !visible;
-    if (!visible) return;
-    const q = withTurn(current.total, data.turns[current.key]);
-    const value = q.enabled ? `턴당 ${engine.money(q.turnCost, current.currency)}${q.only ? ' · 토큰 요금 제외' : ' + 토큰 요금'} · 적용 합계 ${amount(q.total, current.currency)} (원작 턴 합계는 토큰 요금)` : '턴당 가격: 꺼짐 · 원작 토큰 요금 적용';
-    if (messageCost.textContent !== value) messageCost.textContent = value;
+    const total = current?.body?.querySelector('.tr-total');
+    if (!root || root.hidden || !total?.isConnected || !root.contains(total)) {
+      turnLine.remove(); note.remove(); return;
+    }
+    let after = total;
+    const q = data && engine ? withTurn(current.total, data.turns[current.key]) : null;
+    if (q?.enabled) {
+      const value = `턴당 ${engine.money(q.turnCost, current.currency)}${q.only ? ' · 토큰 요금 제외' : ''} · 적용 합계 ${amount(q.total, current.currency)}`;
+      if (messageCost.textContent !== value) messageCost.textContent = value;
+      if (total.nextElementSibling !== turnLine) total.after(turnLine);
+      after = turnLine;
+    } else turnLine.remove();
+    const notes = current.notes?.join(' · ');
+    if (notes) {
+      if (note.textContent !== notes) note.textContent = notes;
+      if (after.nextElementSibling !== note) after.after(note);
+    } else note.remove();
   }
   const entries = addEntries(ctx, panel, () => { if (!busy && !stopped) void request(); });
 
   return {
     pricing(value) { engine = value; void request(); },
-    rendered(g, cost) { current = { ...cost, key: modelKey(g) }; if (data && engine) render(); },
-    sync, chatChanged() { render(); },
+    rendered(g, cost, body) { current = { ...cost, key: modelKey(g), body, notes: g.notes }; if (data && engine) render(); else sync(); },
+    sync, chatChanged() { current = null; render(); },
     attachStatus(node) { panel.prepend(node); },
-    dispose() { stopped = true; entries.dispose(); link.dispose(); panel.remove(); companion.remove(); style.remove(); },
+    dispose() { stopped = true; entries.dispose(); link.dispose(); panel.remove(); turnLine.remove(); note.remove(); style.remove(); },
   };
 }
