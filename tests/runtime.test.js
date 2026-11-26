@@ -13,7 +13,7 @@ const msg = (id = 'm1', provider = 'google', model = 'gemini-4-argon') => ({ id,
   send_date: 1794000000, index_in_chat: 1, extra: { generationMetrics: { provider, model },
     usage: { prompt_tokens: 1000, completion_tokens: 200, total_tokens: 1700 } } });
 
-async function harness({ bubble = false, rows = [msg()], sources, failStorage = false, compiled = false } = {}) {
+async function harness({ bubble = false, rows = [msg()], sources, failStorage = false, compiled = false, hubState = {} } = {}) {
   const win = new Window({ url: 'http://tailscale.test', width: 390, height: 844,
     settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true } });
   const net = [], writes = [], events = new Map(), backendListeners = new Set();
@@ -25,12 +25,14 @@ async function harness({ bubble = false, rows = [msg()], sources, failStorage = 
     net.push({ url, init });
     return new Response(JSON.stringify({ rates: { KRW: 1400 }, date: '2026-11-25' }));
   };
+  let savedHub = structuredClone(hubState);
   let backend;
   const off = start({
     onFrontendMessage(fn) { backend = fn; return () => {}; },
     userStorage: {
-      async getJson() { if (failStorage) throw new Error('offline'); return saved; },
-      async setJson(path, value, options) { writes.push({ path, value, options }); saved = structuredClone(value); },
+      async exists() { return true; },
+      async getJson(path) { if (failStorage) throw new Error('offline'); return path.startsWith('extension-usage/') ? savedHub : saved; },
+      async setJson(path, value, options) { writes.push({ path, value, options }); if (path.startsWith('extension-usage/')) savedHub = structuredClone(value); else saved = structuredClone(value); },
     },
     sendToFrontend(frame, userId, options) { for (const listener of backendListeners) listener(frame); },
   });
@@ -248,3 +250,55 @@ test('built frontend entry executes the original in an HTTP window and cleans up
   try { await h.click(); expect(h.root().textContent).toContain('700 tok'); expect(h.card.dataset.tokenReceiptTimestamp).toBeUndefined(); }
   finally { await h.stop(); }
 });
+
+for (const compiled of [false, true]) {
+  test(`turn companion and extension hub use original prices and FX: ${compiled ? 'dist' : 'source'}`, async () => {
+    const base = { v: 1, reportId: 'r1', userId: 'user1', chatId: 'chat1', extensionId: 'st_translator', feature: '번역',
+      model: 'gpt-5.5', provider: 'openai', usage: { prompt: 1000, completion: 200, total: 1200 }, at: new Date().toISOString() };
+    const h = await harness({ compiled, rows: [msg('m1', 'openai', 'gpt-5.5')], hubState: {
+      reports: [base, { ...base, reportId: 'r2', chatId: 'chat2', at: new Date(Date.now() - 5 * 86400000).toISOString() },
+        { ...base, reportId: 'r3', chatId: undefined, model: 'gemini-3.1-pro-preview', provider: 'google', usage: { prompt: 1000, completion: 200, total: 1700 } }],
+    } });
+    const field = name => h.win.document.querySelector(`[data-hub="${name}"]`);
+    const companion = () => h.win.document.querySelector('.lv-turn-companion');
+    try {
+      await h.click();
+      expect(companion().parentElement).toBe(h.win.document.body);
+      expect(companion().textContent).toContain('꺼짐');
+      h.root().querySelector('[name="preset"]').value = 'gpt-5.5';
+      await h.click('[data-act="load-preset"]'); await h.click('[data-act="save"]');
+      expect(h.root().querySelector('.tr-total').textContent).toContain('USD 0.0110');
+      await h.click('.lv-usage-open');
+      expect(field('rows').textContent).toContain('1회'); expect(field('rows').textContent).toContain('1,200 tok');
+      expect(field('summary').textContent).toContain('USD 0.0110'); expect(field('summary').textContent).toContain('14.30');
+      field('price').value = '0.5'; await h.click('[data-hub="save-turn"]');
+      expect(companion().textContent).toContain('USD 0.5110');
+      expect(field('summary').textContent).toContain('USD 0.5110');
+      // The original remains the token-only receipt; the companion names the combined amount.
+      expect(h.root().querySelector('.tr-total').textContent).toContain('USD 0.0110');
+      expect(h.root().textContent).not.toContain('턴당');
+      field('only').checked = true; await h.click('[data-hub="save-turn"]');
+      expect(companion().textContent).toContain('토큰 요금 제외'); expect(companion().textContent).toContain('USD 0.5000');
+      expect(field('summary').textContent).toContain('USD 0.5000');
+      field('price').value = ''; await h.click('[data-hub="save-turn"]');
+      expect(companion().textContent).toContain('꺼짐'); expect(field('summary').textContent).toContain('USD 0.0110');
+      field('scope').value = 'all'; field('scope').dispatchEvent(new h.win.Event('change'));
+      expect(field('rows').textContent).toContain('3회'); expect(field('rows').textContent).toContain('캐시 미확인');
+      expect(field('summary').textContent).toContain('USD 0.0324');
+      const date = new Date(Date.now() - 2 * 86400000);
+      field('from').value = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+      field('from').dispatchEvent(new h.win.Event('change'));
+      expect(field('rows').textContent).toContain('2회'); expect(field('summary').textContent).toContain('USD 0.0214');
+      // A model price/currency update in the original immediately updates both sibling views.
+      h.root().querySelector('[name="currency"]').value = 'CNY';
+      await h.click('[data-act="save"]');
+      expect(field('summary').textContent).toContain('CNY 0.0110'); expect(field('summary').textContent).toContain('USD 0.0104');
+      expect(field('summary').textContent).toContain('1.98');
+      await h.switchChat('chat2'); expect(companion().hidden).toBe(true);
+      field('scope').value = 'chat'; field('scope').dispatchEvent(new h.win.Event('change'));
+      expect(field('rows').textContent).toContain('없습니다');
+      expect(h.net).toHaveLength(0);
+    } finally { await h.stop(); }
+    expect(h.win.document.querySelector('.lv-usage-panel')).toBeNull();
+  });
+}

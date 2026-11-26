@@ -1,10 +1,105 @@
-# 향후 확장 호출 사용량 수신 — 설계만
+# 확장 호출 사용량 허브 — 3.1.0-lv.2-v1
 
-이 버전에는 수신 API·이벤트·저장·화면 코드를 구현하지 않는다.
+Lumiverse 1.2.5의 협력형 mailbox로 구현했다. 원작 영수증과 별개인 형제 패널이며, 다른 확장의 생성을 가로채지 않는다. 생산자가 도우미를 붙여 보고한 호출만 집계한다.
 
-- 제안 이름: backend RPC `token_receipt.report`. 논리 payload는 `{source, model, provider, usage}`이며 `usage`는 Lumiverse의 정규화 값과 `provider_raw`를 포함한다.
-- 호스트가 인증한 호출 확장 ID와 사용자 ID를 사용한다. payload의 `source`는 표시용 이름이며 사용자/권한 근거로 삼지 않는다. 같은 사용자의 허용된 확장만 호출할 수 있도록 명시적 allowlist와 호스트 RPC 권한을 검증한다. 1.2.5 RPC API/권한은 구현 시 재확인한다.
-- 중복 방지를 위해 reportId, 생성 시각, 선택적인 chatId·parent messageId를 추가 협의한다. 호출한 확장이 한 번의 생성/도구 재시도 중 어떤 과금 단위를 보고하는지 명확히 한다. 응답은 수신/중복/거부를 구분한다.
-- 원작 config와 분리된 사용자별 저장소를 사용하고 최대 항목 수·보존 기간·payload 크기를 제한한다. 토큰·모델·공급자·시각만 보관하며 prompt/응답 본문·API 키는 수집하지 않는다. 수신 자체는 생성·환율 요청을 유발하지 않는다.
-- UI는 원작 화면 **위쪽의 별도 「확장 호출」 영역**으로 추가한다. vendor DOM·CSS·문구·기존 메시지 합계에 섞지 않는다. 확장 이름·모델·입력/캐시/출력·추정 여부·별도 소계를 표시하고 원작 메시지 영수증과 금액 범위를 구분한다.
-- 공급자 변환과 Gemini 미확인 안내는 같은 어댑터를 재사용한다. 메시지에 연결되지 않은 호출도 별도 목록에서 확인할 수 있도록 설계하며, 사용자가 연 원작 영수증을 덮어쓰지 않는다.
+## 확인한 호스트 계약
+
+- `src/spindle/worker-runtime.ts:3834`의 `spindle.rpcPool.sync/handle/read/unregister`를 사용한다. `read(endpoint)`에는 payload 인자가 없다. 짧은 endpoint 이름은 자신의 확장 식별자로 정규화된다(`src/spindle/shared-rpc.ts`).
+- handler context의 `requesterExtensionId`는 호스트가 채우는 신뢰 가능한 **호출 확장 ID**다. 사용자 ID는 주어지지 않는다. pool은 전역 메모리에 있으며 재시작하면 등록/게시값이 사라진다(`src/spindle/shared-rpc-pool.service.ts`).
+- 수신 endpoint가 없으면 `read()`는 `is not registered` 오류로 거부된다. handler 응답 제한은 10초다(`src/spindle/worker-host.ts`, `SHARED_RPC_REQUEST_TIMEOUT_MS`).
+- `{requires: []}` 정책은 추가 권한 없이 읽기를 허용한다. 이것은 사용자 인증이나 호출 확장 allowlist를 대신하지 않는다.
+- 로컬 world archive 확장의 `src/adapter/interop.js`에서 확인한 패턴: 자신의 request channel에 sync → 상대 endpoint read → 상대가 requesterExtensionId allowlist 검사 → 호출자의 request를 read → nonce를 돌려주고 검증. 생산자는 호출을 직렬화해야 한다.
+- `generate.raw/quiet`는 `usage: {prompt_tokens, completion_tokens, total_tokens, provider_raw?}`를 반환하지만 model/provider는 포함하지 않는다. 생산자는 실제 생성에 사용한 모델·공급자를 별도로 전달해야 한다. 현재 선택된 연결로 과거 호출을 추측하면 안 된다.
+- Google native의 캐시 정보는 parser에서 유실된다(`src/llm/providers/google-response.ts`). Vertex native도 같은 방식으로 취급한다. Anthropic의 정규화 prompt에는 cache read/creation이 이미 포함되고 세부값은 `provider_raw`에 있다(`src/llm/providers/anthropic.ts:225`).
+
+## 요청과 응답
+
+1. 생산자가 `<producer>.usage-outbox`에 report를 `sync(..., {requires: []})`로 게시한다.
+2. 생산자가 `read('token_cost_receipt_lv.report')`를 호출한다. 인자를 추가하지 않는다.
+3. 영수증 handler는 **먼저** 호스트의 `requesterExtensionId`를 공유 허용 목록과 비교한다. 거부된 확장의 outbox는 읽지 않는다.
+4. 허용된 경우 정확히 `<requesterExtensionId>.usage-outbox`를 읽고 UTF-8 크기와 스키마를 검사한다. 보고서가 주장하는 source/extensionId는 받지 않으며 저장 시 확장 ID를 호스트 context에서 붙인다.
+5. 보고된 userId의 저장 큐에서 중복을 확인하고 저장한다. 저장 성공 후에만 accepted를 반환한다.
+6. 응답 `{reportId,status:'accepted'|'duplicate'|'rejected',reason?}`의 reportId를 생산자가 검사한다. reportId가 nonce를 겸한다. outbox를 읽기 전 거부하거나 ID가 잘못된 경우 reportId는 null이다.
+
+```js
+{
+  v: 1,
+  reportId: 'unique-call-id',
+  userId: 'opaque-user-id',
+  chatId: 'opaque-chat-id', // 선택
+  feature: '번역', // 예: 기억 정리
+  model: 'gpt-5.5',
+  provider: 'openai',
+  connectionId: 'opaque-connection-id', // 선택
+  usage: {
+    prompt: 1000, completion: 200, total: 1200,
+    cacheRead: 500, cacheWrite: 0, reasoning: 0, // 선택
+    cacheUnknown: false // 선택
+  },
+  providerRaw: { prompt_tokens_details: { cached_tokens: 500 } }, // 선택
+  at: '2026-11-26T00:00:00.000Z'
+}
+```
+
+- `prompt`는 호스트의 정규화 prompt 값이다. Anthropic cache를 생산자가 미리 빼지 않는다. 어댑터가 한 번만 차감하여 원작의 순수 입력 계약으로 변환한다.
+- usage 카운터는 음수가 아닌 안전한 정수다. 누락과 실제 0을 구분한다. native Gemini의 전체−입력−출력 양수 차이는 추론 추정으로 표시하며 원작의 출력 합산 경로를 사용한다. 호환 API의 reasoning은 출력에 다시 더하지 않는다.
+- report 전체는 16 KiB, providerRaw는 4 KiB 이하 UTF-8 JSON이다. providerRaw는 깊이 4 이하의 숫자 카운터 객체만 허용한다. 임의 문자열·배열·본문·키·응답 텍스트는 수집하지 않는다. 미지의 top-level/usage 필드도 거부한다.
+- 필수 문자열은 비어 있으면 안 된다. reportId/userId/chatId/connectionId 최대 128자, feature/provider 80자, model 256자. at는 ISO 날짜 문자열이며 미래 5분 초과와 유효하지 않은 시각을 거부한다.
+- 거부 reason: `allowlist`, `schema`, `size-limit`, `provider-raw`, `expired`, `unavailable`. 내부 저장 경로나 예외 원문은 RPC 응답에 싣지 않는다.
+
+## 허용 목록과 신뢰 경계
+
+각 생산자의 `spindle.json`에서 확인한 기본값:
+
+| 확장 | identifier |
+|---|---|
+| 번역 | `st_translator` |
+| 기억 라이브러리 | `anon_memory_lv` |
+| 연대기 | `chronicle_lv` |
+| 기억 자동 주입 | `memory_autoinject_lv` |
+
+네 식별자 모두 확인했다. 패널의 수신·보존 설정에서 목록을 편집할 수 있고 빈 목록은 모두 거부한다. `spindle.storage`의 `usage-allowlist.json`에 저장되는 **공유 설정**으로 모든 사용자에게 적용되며, 이 확장의 설정 화면을 사용하는 사용자가 수정할 수 있다. 로드 실패 시 임의의 기본값으로 열지 않고 수신을 거부한다.
+
+**userId와 chatId는 호스트가 인증하지 않는다.** 허용된 생산자가 올바른 사용자·채팅을 제공한다고 신뢰한다. 악의적이거나 버그가 있는 허용 생산자는 다른 사용자의 ID로 보고할 수 있다. 이 기능은 결제 원장이나 인증 경계가 아니다. outbox도 `{requires: []}`인 공유 메모리이므로 다른 확장이 읽을 수 있다. 비밀값이나 본문을 보내지 않아야 한다. 도우미는 응답 후 outbox를 unregister하지만 프로세스 중단 시 즉시 정리를 보장하지 않는다.
+
+프런트의 목록/설정 요청은 기존 `onFrontendMessage`의 호스트 userId로 격리하고 응답은 요청 세션으로만 보낸다. 허용 목록을 제외한 보고·턴당 설정·보존 설정은 사용자별 `extension-usage/<userId>.json`에 보관한다. 원작 `settings.json`과 섞지 않는다. 사용자 범위 설치에서는 호스트가 userStorage의 사용자 인자를 설치 소유자로 고정한다(`src/spindle/worker-host-storage-api.ts:249`). 이때도 논리적 사용자 분리를 유지하도록 파일도 userId별로 나눈다. userId는 영문·숫자·밑줄·하이픈 1–128자로 제한해 경로 요소 주입을 막는다. 파일 존재 여부를 먼저 확인하고, 기존 파일의 읽기/JSON 오류는 빈 기록으로 덮어쓰지 않는다.
+
+## 중복과 보존
+
+- 중복 키는 `(userId, requesterExtensionId, reportId)`다. producer 간 우연히 같은 ID와 다른 사용자의 ID를 서로 중복 처리하지 않는다.
+- 사용자별 직렬 큐가 동시 보고·프런트 설정 저장을 조정한다. 저장 후 재시작해도 보존된 보고는 중복 처리한다.
+- 기본 최근 2,000개 / 90일. 개수·일수는 양의 정수로 설정한다. 보고 수신, 목록 조회, 설정 저장 시 만료/초과 기록을 정리한다. 비활성 상태의 파일을 주기적으로 삭제하는 작업은 없다.
+- 보존을 줄이면 오래된 기록을 삭제한다. 삭제/만료된 ID의 중복 기억도 사라진다. 보존 기간 밖의 재전송은 expired로 거부한다. 개수 제한으로 지워진 기간 내 기록을 다시 보내면 새 보고로 취급될 수 있다.
+- 이는 저장량 제한이며 사용자 지출·토큰 소비·생성 횟수를 막는 한도가 아니다. 합계는 보존된 기록만 대상으로 한다.
+
+## 원작 가격 엔진과 턴당 가격
+
+`pricing-bridge` 앵커 패치로 원작 `compute/profileFor/currentPreset/effectivePreset/profileCurrency/money/won` 등을 어댑터에 연결한다. 가격표를 복제하거나 다시 구현하지 않는다. 확장 호출은 저장된 모델 프로필 우선, 없으면 원작 프리셋, 매칭 프리셋도 없으면 원작 기본 단가를 쓰고 확인 필요를 표시한다. 원작의 모델 공급자 추론·장문/DeepSeek 시각 분기도 재사용한다. 프로모션 프리셋 선택은 원작처럼 조회 시점 기준이며 역사적 청구 확정을 보장하지 않는다.
+
+턴당 가격은 실제 transport provider와 정규화 모델별로 사용자 저장한다. 빈칸=null이면 꺼짐이며 체크 상태도 적용하지 않는다. 0은 유효한 가격이다. 적용 합계는 `턴당 가격 + 토큰 비용`, 「토큰 요금 대신 턴당만」을 켜면 `턴당 가격`이다. 각 메시지의 선택된 생성/스와이프와 각 확장 보고를 한 번의 호출로 간주한다. 생산자의 재시도·배치에 여러 청구가 생겼다면 청구 단위마다 서로 다른 reportId로 보고해야 한다.
+
+통화는 원작 모델 프로필/프리셋을 따르고 환율은 원작 저장 설정과 포맷 함수를 사용한다. 다른 통화끼리 원금 합산을 하지 않는다. 원작 DOM의 「턴 합계」는 보존된 토큰 합계이며, 형제 영역이 「턴당」「적용 합계」「토큰 요금 제외」를 표시한다. 원작 계산/가격 설정 자체를 덮어쓰지 않는다. 새 설정은 독립 패널의 모델 선택기에서도 변경할 수 있다.
+
+## 생산자 도우미
+
+`src/sdk/report-usage.js`는 외부 import 없이 복사해서 쓸 수 있다.
+
+```js
+import { createUsageReporter } from './report-usage.js';
+const reportUsage = createUsageReporter(spindle);
+
+const result = await spindle.generate.raw(request);
+await reportUsage(result, {
+  userId, chatId, feature: '번역', model, provider, connectionId,
+  // 재전송할 때는 같은 reportId와 원래 at를 유지한다.
+});
+// 원래 result를 그대로 사용한다.
+```
+
+호스트 결과에는 모델/공급자가 없으므로 생성에 실제 사용한 값을 넘긴다. 본문을 넘기지 않는다. 도우미는 raw 숫자 카운터만 추려 크기가 넘으면 raw를 생략한다. 같은 모듈의 같은 rpcPool에 대한 여러 reporter도 직렬화하며 대기 호출은 32개까지다. endpoint 부재·타임아웃·잘못된 결과·동기 예외는 호출자에게 throw하지 않고 건너뛴다. 응답 reportId 불일치도 무시한다. 자동 재시도나 영속 큐는 없으므로 비활성 기간의 사용량을 소급 수집하지 않는다. 서로 다른 도우미 복사본이 같은 outbox를 공유하지 않도록 생산자당 하나의 모듈을 사용해야 한다.
+
+## 화면과 검증 범위
+
+「확장 호출 · 턴당 가격」 버튼은 메시지가 없어도 접근할 수 있다. 현재 채팅/전체 채팅, 시작일/종료일(브라우저 현지 날짜)로 집계하며 전체 범위는 chatId 없는 보고도 포함한다. 확장·기능별 호출 수, 입력/출력/전체 토큰, 통화별 예상액, 턴당 부분, 캐시 미확인과 모델별 산정 근거를 표시한다. 새 보고는 열기/새로고침으로 읽는다.
+
+수신·중복·유효성·크기·사용자/세션 격리·보존·도우미 부재/직렬화·Gemini/Anthropic·턴당 계산을 자동 검증한다. source/dist DOM 시험에서 원작 가격·환율, sibling UI, 기간/채팅 필터, 통화 분리, 저장·재계산·종료 정리를 확인한다. 실제 호스트 설치 및 생산자에 도우미 연결, 브라우저 레이아웃은 별도 실환경 확인이 필요하다.

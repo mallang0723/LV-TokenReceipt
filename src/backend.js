@@ -1,12 +1,25 @@
+import { createUsageHub } from './usage-hub.js';
 const KIND = 'token-receipt-settings';
-// Only settings live here. No message-history or generation API is used.
+// Settings and cooperative usage reports only; no generation or message writes.
 export function start(api) {
   const queues = new Map();
+  function enqueue(key, run) {
+    const task = (queues.get(key) || Promise.resolve()).catch(() => {}).then(run);
+    queues.set(key, task);
+    void task.finally(() => { if (queues.get(key) === task) queues.delete(key); }).catch(() => {});
+    return task;
+  }
+  const hub = createUsageHub(api, enqueue);
   const off = api.onFrontendMessage((frame, userId, frontendSessionId) => {
-    if (frame?.type !== KIND || typeof frame.requestId !== 'string') return;
+    if (![KIND, 'token-receipt-hub'].includes(frame?.type) || typeof frame.requestId !== 'string') return;
     if (typeof userId !== 'string' || !userId) return;
     const run = async () => {
       try {
+        if (frame.type === 'token-receipt-hub') {
+          const data = await hub.frontend(frame, userId);
+          api.sendToFrontend({ type: frame.type, requestId: frame.requestId, ok: true, data }, userId, { frontendSessionId });
+          return;
+        }
         const value = await api.userStorage.getJson('settings.json', { fallback: {}, userId });
         let data = value;
         if (frame.action === 'patch') {
@@ -17,13 +30,11 @@ export function start(api) {
         } else if (frame.action !== 'get') throw new Error('Unsupported settings action');
         api.sendToFrontend({ type: KIND, requestId: frame.requestId, ok: true, data }, userId, { frontendSessionId });
       } catch (error) {
-        api.sendToFrontend({ type: KIND, requestId: frame.requestId, ok: false, error: String(error?.message || error) }, userId, { frontendSessionId });
+        api.sendToFrontend({ type: frame.type, requestId: frame.requestId, ok: false, error: String(error?.message || error) }, userId, { frontendSessionId });
       }
     };
-    const task = (queues.get(userId) || Promise.resolve()).catch(() => {}).then(run);
-    queues.set(userId, task);
-    void task.finally(() => { if (queues.get(userId) === task) queues.delete(userId); }).catch(() => {});
+    void enqueue(userId, run);
   });
-  return off;
+  return () => { off(); hub.dispose(); };
 }
 if (typeof spindle !== 'undefined') start(spindle);

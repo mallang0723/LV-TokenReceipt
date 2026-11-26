@@ -2,15 +2,15 @@
 
 Private personal Lumiverse/Spindle port of [minikkeuen/Marinara-token-cost-receipt](https://github.com/minikkeuen/Marinara-token-cost-receipt), original **3.1.0**, commit `6208dccbed669b417e4160675d486a02645895c8`.
 
-Port version: **3.1.0-lv.1-v3**. Minimum Lumiverse: **1.2.5**.
+Port version: **3.1.0-lv.2-v1**. Minimum Lumiverse: **1.2.5**.
 
-The original receipt, help, source settings, model prices, 42 presets, exchange rates and pricing rules run from the preserved original source. The receipt icon appears in each assistant message footer. Minimal display uses the RP settings; bubble display uses the conversation setting. The backend stores per-user settings; the frontend adapts saved usage and runs the original UI. No new model requests are made.
+The original receipt, help, source settings, model prices, 42 presets, exchange rates and pricing rules run from the preserved original source. The receipt icon appears in each assistant message footer. Minimal display uses the RP settings; bubble display uses the conversation setting. The backend stores per-user settings and cooperative extension usage reports; the frontend adapts saved usage and runs the original UI. No new model requests are made.
 
 Google-native and Vertex Gemini-native connections in Lumiverse 1.2.5 lose cache and thinking counters. As approved for this port, cache-read deduction is disabled for these receipts, and positive `total − prompt − completion` is treated as estimated thinking. Cache read/write token and cost cells show `미확인` using the existing native-usage flag. A separate note beside the receipt explains the unknown cache counts and estimated thinking. Compatible transports with measured zero cache tokens still show `0 tok`. OpenAI-compatible transports retain raw cache/reasoning fields and do not add reasoning to completion a second time. Vertex Anthropic and OpenAI modes are distinguished from native Gemini.
 
 The price-settings TTL note points to Lumiverse’s Anthropic connection settings, where enabling prompt caching reveals the 5-minute/1-hour selector. The receipt selector controls pricing only. Source evidence is recorded in the parity table.
 
-See the [complete parity table and six anchor patches](docs/token-cost-receipt-3.1.0-parity.md). All 23 vendor files, including the original screenshots and seven test suites, remain byte-identical. LICENSE is retained unchanged. The original repository instruction documents are not extension assets and are excluded.
+See the [complete parity table and nine anchor patches](docs/token-cost-receipt-3.1.0-parity.md). All 23 vendor files, including the original screenshots and seven test suites, remain byte-identical. LICENSE is retained unchanged. The original repository instruction documents are not extension assets and are excluded.
 
 ## Use and verification
 
@@ -38,6 +38,17 @@ Only small message reads are used: at most 50 recent stored messages, or a 50-ro
 
 Live installation, real swipe/virtualization behavior, settings across host restarts, phone rendering, nonsecure Tailscale browser behavior and live exchange-rate access still need host validation. Automated HTTP-window DOM tests cover the original UI and built frontend, but do not measure real browser layout.
 
-The future [extension usage reporting hook](docs/extension-usage-hook-design.md) is design only, with no runtime implementation.
+## 우리 기능: 확장 호출 · 턴당 가격
+
+화면의 **「확장 호출 · 턴당 가격」** 버튼으로 원작 영수증 밖의 별도 패널을 엽니다.
+
+- **확장 호출:** 현재 채팅 또는 전체 채팅과 시작일·종료일을 선택하면 확장/기능별 호출 수·토큰·예상 비용을 볼 수 있습니다. 새 보고는 열기/새로고침으로 읽습니다. 저장된 모델 단가를 우선 사용하고 없으면 원작 프리셋과 계산 함수를 재사용합니다. native Gemini 캐시는 「미확인」이며 읽기 차감을 하지 않습니다.
+- **턴당 가격:** 메시지 영수증 옆의 설정 버튼 또는 패널의 모델 선택기에서 입력합니다. 빈칸은 끔, 숫자 0은 유효한 값입니다. 기본은 토큰 비용에 턴당 가격을 더하며, **「토큰 요금 대신 턴당만」**을 켜면 턴당 가격만 적용합니다. 메시지와 확장 호출에 공통 적용합니다. 원작 「턴 합계」는 토큰 비용 그대로이고 형제 영역에 **턴당·적용 합계**를 표시합니다.
+- **통화:** 원작의 모델 통화와 저장 환율을 사용합니다. 통화가 다르면 별도로 합산합니다. 설정 변경은 보존된 보고를 현재 설정으로 다시 계산하므로 확정 청구 내역은 아닙니다.
+- **보존:** 사용자별 최근 2,000개 / 90일이 기본이며 설정에서 바꿀 수 있습니다. 보존을 줄이면 오래된 보고가 삭제됩니다. 지출이나 생성 횟수 제한이 아니며, 합계에는 보존된 보고만 포함됩니다.
+
+**신뢰 모델:** Lumiverse RPC는 호출 확장의 ID만 보증합니다. 보고서의 `userId`와 `chatId`는 호스트 인증값이 아니며 **허용된 생산자를 신뢰**합니다. 기본 허용 식별자는 `st_translator`, `anon_memory_lv`, `chronicle_lv`, `memory_autoinject_lv`입니다. 허용 목록은 편집 가능한 **모든 사용자 공통 설정**이고, 보고·보존·턴당 가격은 사용자별 저장입니다. outbox는 공유 메모리에서 추가 권한 없이 읽을 수 있으므로 본문·비밀값을 보내지 않아야 합니다.
+
+다른 확장에는 [생산자 도우미](src/sdk/report-usage.js)를 복사하고 실제 생성 결과와 알려진 모델/공급자로 호출해야 합니다. 허용 목록에 있다고 자동 수집되지 않습니다. 도우미는 수신 확장이 꺼져 있거나 오류가 나도 생성 호출자에게 throw하지 않습니다. 이번 변경은 다른 생산자 저장소를 수정하지 않습니다. [RPC 계약·스키마·보존·신뢰 경계](docs/extension-usage-hook-design.md)에 연동 예제가 있습니다.
 
 Original author: **minikkeuen**. License: original [AGPL-3.0](LICENSE). Pricing presets are preserved source data, not an independent price update.

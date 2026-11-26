@@ -1,3 +1,4 @@
+import { mountHub } from './hub-ui.js';
 import { messageSource } from './messages.js';
 import { mapUsage, createdAt, revision } from './usage.js';
 import { storageLink } from './storage.js';
@@ -11,7 +12,8 @@ export function mount(ctx, original, win = window) {
   const storage = storageLink(ctx);
   const fetchBase = win.fetch.bind(win);
   const source = messageSource(ctx, fetchBase);
-  const disposers = [];
+  const hub = mountHub(ctx, win, source.chat);
+  const disposers = [() => hub.dispose()];
   const wrappers = new Map();
   const requests = new Set();
   const timers = new Set();
@@ -41,6 +43,7 @@ export function mount(ctx, original, win = window) {
     selected = null; selectedElement = null; note.hidden = true;
   };
   function showNote() {
+    hub.sync();
     const root = doc.getElementById(ROOT);
     const notes = selected && mapUsage(selected)?.notes;
     const visible = !!(root && !root.hidden && selectedElement?.isConnected && notes?.length && root.querySelector('.tr-title'));
@@ -130,6 +133,8 @@ export function mount(ctx, original, win = window) {
     return message;
   }
   const receipt = {
+    pricing: value => hub.pricing(value),
+    rendered: (usage, cost) => hub.rendered(usage, cost),
     currentChatId: source.chat,
     consumeRevision: () => source.consumeRevision(),
     async screenUsage(element, inferProvider) {
@@ -202,7 +207,7 @@ export function mount(ctx, original, win = window) {
   const ready = begin();
   const onResize = () => showNote(); win.addEventListener('resize', onResize);
   disposers.push(() => win.removeEventListener('resize', onResize));
-  disposers.push(ctx.state.subscribe('chat.active', () => { close(); source.invalidate(); schedule(); }));
+  disposers.push(ctx.state.subscribe('chat.active', () => { close(); source.invalidate(); hub.chatChanged(); schedule(); }));
   for (const event of ['MESSAGE_EDITED', 'MESSAGE_SWIPED', 'MESSAGE_DELETED', 'GENERATION_ENDED', 'GENERATION_METRICS_READY']) {
     disposers.push(ctx.events.on(event, payload => {
       if (payload?.chatId && payload.chatId !== source.chat()) return;

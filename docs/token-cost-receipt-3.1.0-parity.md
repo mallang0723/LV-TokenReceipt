@@ -1,8 +1,8 @@
-# Token Cost Receipt 3.1.0 → Lumiverse 3.1.0-lv.1-v3 동등성 표
+# Token Cost Receipt 3.1.0 → Lumiverse 3.1.0-lv.2-v1 동등성 표
 
 ## 없음 / 대역 (먼저 보고)
 
-**없음: 원작 기능·버튼·화면에서 의도적으로 제외한 항목 없음.** 실호스트 검증은 아직 하지 않았으며 아래 있음은 코드와 자동 시험 기준이다. 미래의 다른 확장 사용량 수신은 원작 기능이 아니고 요청대로 설계만 남겼다.
+**없음: 원작 기능·버튼·화면에서 의도적으로 제외한 항목 없음.** 실호스트 검증은 아직 하지 않았으며 아래 있음은 코드와 자동 시험 기준이다. 확장 호출 허브와 턴당 가격은 아래에 **우리 기능**으로 구분하며 원작 기능 표를 대체하지 않는다.
 
 | 원작 의존성 / 차이 | 상태 | 구현한 대역 |
 |---|---|---|
@@ -17,7 +17,7 @@
 | 저장소 | **대역** | Marinara storage 대신 backend `userStorage`의 `settings.json`. 원작 config schema 유지, 유저별 직렬 쓰기, RPC 응답은 요청 사용자·프런트 세션으로 제한. 원작 Marinara 서버 저장 설정을 자동 가져오는 기능은 원작에 없으며 이식판도 추가하지 않음. |
 | 조회 중 채팅 전환·늦은 응답 | **대역** | 원작 context 검사에 어댑터 선택 순번·chat 검사 추가. 변경/삭제/스와이프 알림에서 관련 receipt 닫고 캐시 무효화. 오래된 메시지/환율 HTTP 15초 timeout 및 해제 시 abort. |
 | 시작/저장 실패 | **대역 추가** | 원작 화면 바깥 상태 알림. 설정 시작 조회 실패 시 빈 설정으로 덮어쓰지 않음. |
-| Spindle 배포 | **대역** | `spindle.json`, `dist/backend.js`, `dist/frontend.js`. backend=설정, frontend=원작 전체 실행+호스트 어댑터. 추가 유료/변경 권한 API 사용 없음, permissions 빈 배열. |
+| Spindle 배포 | **대역** | `spindle.json`, `dist/backend.js`, `dist/frontend.js`. backend=설정+협력형 사용량 수신, frontend=원작 전체 실행+호스트 어댑터+형제 패널. 추가 유료/변경 권한 API 사용 없음, permissions 빈 배열. |
 
 원작: [minikkeuen/Marinara-token-cost-receipt](https://github.com/minikkeuen/Marinara-token-cost-receipt) 3.1.0, 커밋 `6208dccbed669b417e4160675d486a02645895c8`. 개인용 비공개 포트. 초기의 중단 사유를 사용자가 위 Gemini 대역으로 해결하도록 승인했다. Git 초기화·커밋·push는 하지 않는다.
 
@@ -25,7 +25,7 @@
 
 - `src/vendor/token-cost-receipt-3.1.0/` **23개 전부 바이트 동일**, SHA-256 핀 + 원작 커밋 `git show` 비교. 루트 LICENSE도 원작과 동일. 원작 저장소 안내 3파일만 제외(AGENTS.md, CLAUDE.md, GEMINI.md); 나머지 트리 전부 보존.
 - `verify:original`은 누락·추가·변경과 패치 앵커 중복/누락 시 실패. `pretest`와 Bun 시험에 연결. 원작 저장소가 없으면 byte 비교를 생략하지 않고 실패.
-- `scripts/patches.mjs`가 빌드 사본에만 아래 6개 앵커 패치를 적용. vendor는 수정하지 않음. 승인된 TTL 안내·Gemini native 캐시 토큰/금액 표시만 변경하며 CSS·버튼·계산식은 원작 그대로.
+- `scripts/patches.mjs`가 빌드 사본에만 아래 9개 앵커 패치를 적용. vendor는 수정하지 않음. 기존 6개 대역에 가격 함수 연결·렌더 알림·형제 영역 클릭 보호 3개를 추가한다. 원작 CSS·버튼·가격 계산식·가격표는 그대로이며 새 UI는 형제 DOM에만 만든다.
 
 | 패치 ID | 앵커 / 변경 |
 |---|---|
@@ -35,6 +35,9 @@
 | lumiverse-cache-ttl-note | 가격 설정의 실제 TTL 안내를 루미버스 Anthropic 연결 설정·프롬프트 캐싱 활성화 안내로 교체 |
 | gemini-native-cache-read-display | 읽기 토큰과 금액 출력 앵커: `g.geminiDirectApi===true`이면 두 셀 모두 「미확인」, 그 외 원작 출력 |
 | gemini-native-cache-write-display | 쓰기 토큰과 금액 출력 앵커: `g.geminiDirectApi===true`이면 두 셀 모두 「미확인」, 그 외 원작 출력 |
+| pricing-bridge | `updateAllFx(false).catch(()=>{});` 앞에서 원작 계산·프로필·프리셋·통화·환율 함수를 포트에 전달. 가격표/계산식 복제 없음 |
+| receipt-companion | `const suggested=currentPreset(g);` 앞에서 원작 토큰 합계·통화·usage를 형제 패널에 알림. 원작 합계와 DOM은 변경하지 않음 |
+| companion-pointer | 바깥 pointerdown 닫기 조건에서 `.lv-receipt-extras`를 제외하여 형제 설정 조작 중 원작 receipt가 닫히지 않게 함 |
 
 ### TTL 안내 근거 — Lumiverse 1.2.5 source
 
@@ -138,6 +141,22 @@
 | 80 | manifest 스크립트 순서 presets.js → extension.js | 대역 | 원작 manifest 보존 |
 
 
+
+## 우리 기능 — 3.1.0-lv.2-v1
+
+| 기능 | 상태 | 구현 / 검증 |
+|---|---|---|
+| 협력형 확장 호출 mailbox | **우리 기능** | `src/usage-hub.js`, `src/extension-usage.js`: 호스트 확장 ID allowlist 검사 후 outbox read, 16 KiB 보고/4 KiB raw 검증, reportId 중복 방지 |
+| 사용자별 보고·보존 | **우리 기능** | `extension-usage/<userId>.json`, 기본 2,000개/90일, 양의 정수 설정. 사용자별 직렬 큐. userId는 생산자 신뢰값이며 호스트 인증 아님 |
+| 공유 허용 목록 | **우리 기능** | `usage-allowlist.json`, 기본 식별자 4개 모두 각 manifest에서 확인. 모든 사용자 공통 편집 설정. 상세 신뢰 경계는 hook 설계 문서 |
+| 확장 호출 집계 화면 | **우리 기능** | `src/hub-ui.js`, `src/hub-pricing.js`: 원작 밖 형제 패널. 채팅/기간/확장/기능, 호출·토큰·통화별 예상 비용·캐시 미확인 |
+| 원작 가격 재사용 | **우리 기능** | 저장 프로필 우선, 없으면 원작 프리셋. compute·장문·DeepSeek 시각·통화·환율 함수 연결. 별도 가격표 없음 |
+| 생산자 복사 도우미 | **우리 기능** | `src/sdk/report-usage.js`: 결과+모델/공급자에서 보고 생성, 직렬화, reportId 응답 확인, absent/error no-throw, 대기 32개 제한, 자동 재시도 없음 |
+| 턴당 가격 | **우리 기능** | `src/turn-price.js`: 사용자·transport/model별 설정, 빈칸 끔 / 토큰+턴당 / 턴당만. 메시지와 확장 호출에 적용 |
+| 원작 영수증 형제 영역 | **우리 기능** | 원작 토큰 합계 보존. 별도 「턴당」「적용 합계」 및 설정 버튼. 원작 모델 단가·환율 변경 즉시 반영 |
+
+기본 허용 ID: `st_translator`, `anon_memory_lv`, `chronicle_lv`, `memory_autoinject_lv`. 자동 가로채기나 생산자 저장소 변경은 없다. 연동은 [hook 계약](extension-usage-hook-design.md)의 도우미 호출을 생산자가 추가해야 한다.
+
 ## 호스트 API 근거 (모두 `git show v1.2.5:<path>` 확인, checkout 안 함)
 
 | 사용한 API/구조 | 태그 파일과 확인 내용 |
@@ -152,6 +171,7 @@
 | `onFrontendMessage`, `sendToFrontend(payload,userId,{frontendSessionId})` | `src/spindle/worker-runtime.ts:4061–4068`; `worker-host.ts:1927` 사용자 범위 전달 |
 | `userStorage.getJson/setJson` | `src/spindle/worker-runtime.ts:1996–2021`; `worker-host-storage-api.ts:264–277` 사용자 폴더·JSON. 별도 권한 요구 없음 |
 | 알림 이벤트 | `src/ws/events.ts`: MESSAGE_EDITED, MESSAGE_SWIPED, MESSAGE_DELETED, GENERATION_ENDED, GENERATION_METRICS_READY |
+| RPC pool | `src/spindle/worker-runtime.ts:3834`, `shared-rpc.ts`, `shared-rpc-pool.service.ts`, `worker-host.ts`: sync/handle/read/unregister, payload 없는 read, 호스트 확장 ID, 사용자 ID 없음, 전역 메모리, 미등록 오류, handler 10초, requires 빈 배열 |
 | 확장 삭제 후 정리 | `src/routes/spindle.routes.ts:337`: SPINDLE_EXTENSION_STATUS의 name·operation=removed 확인 후 프런트 정리 |
 | Google native 누락 | `src/llm/providers/google-response.ts:35–48`; native response와 stream 모두 같은 parser. `tests/host-blocker.test.js`가 태그의 실제 parser로 손실 재현 |
 | Vertex 구분 | `src/llm/providers/google-vertex.ts:260–320,488–512` |
@@ -162,8 +182,12 @@
 
 ## 검증 / 제한
 
-- `bun run verify:original`: 파일 23 / 동일 23 / 커밋 비교 23 / 앵커 패치 6.
-- `bun run test` (pretest + `bun test`): **80개 통과, 실패 0, assertion 1,159개**. 원작 7 suite, byte·변조 검증, 실제 호스트 parser, native/compatible/Vertex usage, swipe/light, bounded lookup·TTL·실패·늦은 응답, backend 사용자/세션 격리, 원작 DOM·저장·help/settings·해제·HTTP 번들 실행 포함. 호스트 parser 검증에는 `LUMIVERSE_SOURCE`로 Lumiverse 1.2.5 source를 지정했다.
+- **3.1.0-lv.2-v1 최종:** `bun run test` 94개 통과 / 실패 0 / assertion 1,479개. 기존 80개와 신규 14개를 포함한다. 허용 목록 거부·수정·재시작, 동시 중복, 크기/스키마/raw 제한, 사용자·세션·소유자 고정 저장소 격리, 보존, 손상 저장 실패, 생산자 부재/직렬화/nonce, 턴당 off/add/only/0, Gemini/Anthropic를 검증했다.
+- 신규 source/dist UI 통합: 원작 모델 단가·환율 재사용, 턴당 저장과 재계산, 현재/전체 채팅·기간 필터, Gemini 캐시 미확인, 통화별 집계, DOM 형제 관계·정리를 확인했다. 모의 fetch만 사용했다.
+- `bun run build`, `bun run verify:original`, `bun run verify:dist` 통과. vendor 23/23 바이트 동일, 원작 커밋 대조 23/23, 앵커 9개. 네트워크 사용 및 생산자 저장소 변경 없음. 실제 호스트 UI/생산자 연동은 실행하지 않았다.
+
+- `bun run verify:original`: 파일 23 / 동일 23 / 커밋 비교 23 / 앵커 패치 9.
+- `bun run test` (pretest + `bun test`): **lv.1-v3 당시 80개 통과, 실패 0, assertion 1,159개** (새 버전 결과는 아래 별도 기록). 원작 7 suite, byte·변조 검증, 실제 호스트 parser, native/compatible/Vertex usage, swipe/light, bounded lookup·TTL·실패·늦은 응답, backend 사용자/세션 격리, 원작 DOM·저장·help/settings·해제·HTTP 번들 실행 포함. 호스트 parser 검증에는 `LUMIVERSE_SOURCE`로 Lumiverse 1.2.5 source를 지정했다.
 - v3 회귀: 수정 전 Gemini native RP/Peek 4건 및 TTL 안내 1건 실패 확인, OpenRouter 및 Vertex 비Gemini 6건 통과. 수정 후 source/dist 양쪽의 RP/Peek에서 캐시 읽기·쓰기 토큰/금액 표시와 단가 저장·재계산 후 표시를 검증.
 - 공급자 추론 회귀: source/dist 양쪽에서 custom·OpenRouter RP와 custom Peek의 300K 입력을 검증. GPT-5.5는 `openai` 표기, 입력 USD 3.000000 + 출력 200 tok USD 0.009000 = **USD 3.009000**, >272K 장문 요금 적용. Haiku 5.5·Gemini 3.1 Pro의 장문 요금과 추론 공급자 표기도 검증.
 - `bun run build` 및 `bun run verify:dist`: 추적 대상 dist 두 파일의 byte 재현 검사. JavaScript 소스만 사용하므로 tsc 대상 없음.

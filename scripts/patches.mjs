@@ -30,6 +30,23 @@ export const PATCHES = [
     anchor: '${c.write.toLocaleString()} tok</span><b>${money(c.parts.write,currency)}',
     replacement: '${g.geminiDirectApi===true?"미확인":c.write.toLocaleString()+" tok"}</span><b>${g.geminiDirectApi===true?"미확인":money(c.parts.write,currency)}',
   },
+  {
+    id: 'pricing-bridge',
+    anchor: '    updateAllFx(false).catch(()=>{});',
+    replacement: `    marinara.receipt.pricing?.({compute,profileFor,currentPreset,effectivePreset,profileCurrency,money,won,supportsFx,inferProvider,
+      hasProfile:g=>Object.keys(cfg.profiles||{}).some(key=>key.endsWith('::'+g.model))});
+    updateAllFx(false).catch(()=>{});`,
+  },
+  {
+    id: 'receipt-companion',
+    anchor: '    const suggested=currentPreset(g);',
+    replacement: '    marinara.receipt.rendered?.(g,{total:c.total,currency});\n    const suggested=currentPreset(g);',
+  },
+  {
+    id: 'companion-pointer',
+    anchor: '!root.contains(event.target)&&!event.target.closest?.(`.${MESSAGE_BUTTON}`)',
+    replacement: '!root.contains(event.target)&&!event.target.closest?.(`.${MESSAGE_BUTTON}, .lv-receipt-extras`)',
+  },
 ];
 export function applyPatches(source) {
   let result = source;
