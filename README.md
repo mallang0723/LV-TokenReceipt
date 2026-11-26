@@ -2,7 +2,7 @@
 
 Private personal Lumiverse/Spindle port of [minikkeuen/Marinara-token-cost-receipt](https://github.com/minikkeuen/Marinara-token-cost-receipt), original **3.1.0**, commit `6208dccbed669b417e4160675d486a02645895c8`.
 
-Port version: **3.1.0-lv.2-v4**. Minimum Lumiverse: **1.2.5**.
+Port version: **3.1.0-lv.2-v5**. Minimum Lumiverse: **1.2.5**.
 
 The original receipt, help, source settings, model prices, 42 presets, exchange rates and pricing rules run from the preserved original source. The receipt icon appears in each assistant message footer. Minimal display uses the RP settings; bubble display uses the conversation setting. The backend stores per-user settings and cooperative extension usage reports; the frontend adapts saved usage and runs the original UI. No new model requests are made.
 

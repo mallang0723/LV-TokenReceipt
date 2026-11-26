@@ -1,4 +1,4 @@
-# Token Cost Receipt 3.1.0 → Lumiverse 3.1.0-lv.2-v4 동등성 표
+# Token Cost Receipt 3.1.0 → Lumiverse 3.1.0-lv.2-v5 동등성 표
 
 ## 없음 / 대역 (먼저 보고)
 
@@ -187,6 +187,10 @@ v2 실화면 QA: idle·서랍·입력 메뉴는 통과했으나 메시지 footer
 
 **역할 API 근거:** 1.2.5 생산 동등 `3d741483`의 `src/spindle/worker-runtime.ts:4134`, `src/spindle/worker-host-presentation-api.ts:373`(owner→operator 변환 `:385`). 1.3.0은 각각 `:4237`, `:394`. 생산 빌드에서 API가 확인되어 최초/소유자 계정 추정 fallback은 불필요하며, 미지원 호스트에서는 공유 저장을 거부한다. 최초 요청자를 관리자로 승격하지 않는다.
 
+## 우리 기능 — 3.1.0-lv.2-v5 hidden 표시 수정
+
+`.lv-receipt-extras[hidden], .lv-receipt-extras [hidden] { display:none!important }`를 적용해 확장 루트와 모든 하위 hidden 요소가 display 규칙에 덮이지 않게 했다. 관리자 안내·오류·중첩 요소와 루트의 computed display 및 hidden 해제 후 표시 복원을 source/dist DOM 시험으로 검증한다. 관리자 권한 판정·원작 팝업·앵커 패치는 변경하지 않았다.
+
 ## 호스트 API 근거 (모두 `git show v1.2.5:<path>` 확인, checkout 안 함)
 
 | 사용한 API/구조 | 태그 파일과 확인 내용 |
@@ -211,6 +215,8 @@ v2 실화면 QA: idle·서랍·입력 메뉴는 통과했으나 메시지 footer
 호스트 전체 대화 API, 메시지 내용 변경, 새 생성 요청은 사용하지 않는다. `messagesApi.get` 프런트 선언은 존재하지만 1.2.5 서버에 대응 GET route를 확인할 수 없어 사용하지 않았다. 세션 REST read·getRecent·chat.active는 host authority map에서 추가 변경 권한을 요구하지 않는다.
 
 ## 검증 / 제한
+
+- **3.1.0-lv.2-v5:** 전체 테스트 126개 통과 / 실패 0 / assertion 2,654개. 수정 전 source/dist에서 관리자 안내의 computed display가 block인 실패를 재현했고, 수정 후 hidden 요소의 display:none 및 표시 복원을 확인했다. `build`, `verify:original`, `verify:dist` 통과. vendor 23/23 동일, 앵커 8개 유지.
 
 - **3.1.0-lv.2-v4:** 전체 테스트 124개 통과 / 실패 0 / assertion 2,604개. 일반 사용자 공유 저장 거부·admin/operator 허용·역할 변경 재확인·payload 역할 위조 무시·역할 API 부재/실패 시 거부·사용자별 보존 편집을 검증했다. source/dist 읽기 전용 UI, 원작 닫기 후 서랍 활성화 순서, 바깥 pointerdown 닫기, 사용자 대상 실패 toast, toast 부재/예외의 inline fallback, 시작 실패와 실패 후 재저장 복구도 검증했다.
 - v4 `build`, `verify:original`, `verify:dist` 통과. vendor 23/23 바이트 동일, 앵커 8개. 실기기 화면 재확인은 남아 있다.

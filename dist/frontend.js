@@ -1013,6 +1013,7 @@ function mountHub(ctx, win, currentChat, recentUsage = () => null) {
   let data, engine, current, stopped = false, busy = false, loadVersion = 0, failure = "", failureKey = null;
   const style = doc.createElement("style");
   style.textContent = `.lv-receipt-extras{font:12px/1.5 system-ui;color:var(--foreground,#eee);box-sizing:border-box}
+.lv-receipt-extras[hidden],.lv-receipt-extras [hidden]{display:none!important}
 .lv-usage-panel{position:static;width:100%;min-width:0;max-width:100%;padding:12px;overflow-wrap:anywhere}
 .lv-usage-panel table{table-layout:fixed}
 .lv-usage-panel[hidden]{display:none}.lv-usage-panel h3{margin:0 0 8px}.lv-usage-panel label{display:block;margin:6px 0}.lv-usage-panel input:not([type=checkbox]),.lv-usage-panel select,.lv-usage-panel textarea{box-sizing:border-box;width:100%;padding:5px;color:inherit;background:var(--secondary,#333);border:1px solid #777;border-radius:4px}.lv-usage-panel button{cursor:pointer;color:inherit;background:var(--secondary,#333);border:1px solid #777;border-radius:5px;padding:5px}.lv-usage-panel table{width:100%;border-collapse:collapse}.lv-usage-panel td,.lv-usage-panel th{border-bottom:1px solid #7775;text-align:left;padding:5px;overflow-wrap:anywhere}.lv-usage-panel small{display:block;opacity:.8}

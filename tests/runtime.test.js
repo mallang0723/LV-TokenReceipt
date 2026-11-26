@@ -461,6 +461,7 @@ for (const compiled of [false, true]) {
           expect(h.drawerRoot.querySelector('[data-hub="allowlist"]').readOnly).toBe(role === 'user');
           expect(h.drawerRoot.querySelector('[data-hub="save-allowlist"]').disabled).toBe(role === 'user');
           expect(h.drawerRoot.querySelector('[data-hub="shared-note"]').hidden).toBe(role === 'admin');
+          expect(h.win.getComputedStyle(h.drawerRoot.querySelector('[data-hub="shared-note"]')).display).toBe(role === 'admin' ? 'none' : 'block');
           expect(h.drawerRoot.querySelector('[data-hub="shared-note"]').textContent).toBe('관리자만 바꿀 수 있습니다');
           expect(h.drawerRoot.querySelector('[data-hub="save-retention"]').disabled).toBe(false);
         };
@@ -511,6 +512,30 @@ for (const compiled of [false, true]) {
       expect(h.drawerRoot.querySelector('[data-hub="turn-error"]').textContent).toContain('불러오지 못했습니다');
       expect(h.drawerRoot.querySelector('[data-hub="turn-error"]').hidden).toBe(false);
       expect(h.drawerRoot.querySelector('[data-hub="save-allowlist"]').disabled).toBe(true);
+    } finally { await h.stop(); }
+  });
+}
+
+for (const compiled of [false, true]) {
+  test(`hidden hub elements override display rules and restore when revealed: ${compiled ? 'dist' : 'source'}`, async () => {
+    const h = await harness({ compiled, role: 'admin' });
+    try {
+      await h.openHub();
+      const panel = h.drawerRoot.querySelector('.lv-receipt-extras');
+      const note = panel.querySelector('[data-hub="shared-note"]');
+      const error = panel.querySelector('[data-hub="turn-error"]');
+      const nested = h.win.document.createElement('small');
+      nested.style.display = 'inline-block'; nested.hidden = true; panel.querySelector('details').append(nested);
+      for (const node of [note, error, nested, panel]) {
+        node.hidden = true;
+        expect(h.win.getComputedStyle(node).display).toBe('none');
+        node.hidden = false;
+        expect(h.win.getComputedStyle(node).display).not.toBe('none');
+        node.hidden = true;
+      }
+      panel.hidden = false;
+      await h.click('[data-hub="refresh"]');
+      expect(h.win.getComputedStyle(note).display).toBe('none');
     } finally { await h.stop(); }
   });
 }
