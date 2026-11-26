@@ -44,13 +44,24 @@ export function createUsageHub(api, enqueue) {
       });
     } catch { return { reportId, status: 'rejected', reason: 'unavailable' }; }
   }
+  async function canEditShared(userId) {
+    try {
+      if (typeof api.users?.getRole !== 'function') return false;
+      const role = await api.users.getRole(userId);
+      return role === 'operator' || role === 'admin';
+    } catch { return false; }
+  }
   async function frontend(frame, userId) {
     await ready;
     if (!/^[a-zA-Z0-9_-]{1,128}$/.test(userId)) throw new Error('사용자 식별자를 확인해 주세요.');
     if (frame.action === 'allowlist') {
-      const next = checkAllowlist(frame.value);
-      if (!api.storage) throw new Error('공유 설정 저장소를 사용할 수 없습니다.');
-      await enqueue(GLOBAL_QUEUE, async () => { await api.storage.write(SETTINGS, JSON.stringify(next)); allowed = next; });
+      await enqueue(GLOBAL_QUEUE, async () => {
+        // Check the authenticated frontend user at write time, never a role/user in the payload.
+        if (!await canEditShared(userId)) throw new Error('관리자만 바꿀 수 있습니다');
+        const next = checkAllowlist(frame.value);
+        if (!api.storage) throw new Error('공유 설정 저장소를 사용할 수 없습니다.');
+        await api.storage.write(SETTINGS, JSON.stringify(next)); allowed = next;
+      });
     }
     const data = await load(userId);
     if (frame.action === 'retention') data.retention = retention(frame.value);
@@ -61,7 +72,7 @@ export function createUsageHub(api, enqueue) {
     } else if (!['list', 'allowlist'].includes(frame.action)) throw new Error('지원하지 않는 요청입니다.');
     data.reports = prune(data.reports, data.retention);
     await save(userId, data);
-    return { ...data, allowlist: [...allowed] };
+    return { ...data, allowlist: [...allowed], canEditShared: await canEditShared(userId) };
   }
   if (api.rpcPool?.handle) api.rpcPool.handle(ENDPOINT, answer, { requires: [] });
   return { frontend, answer, dispose() { stopped = true; api.rpcPool?.unregister?.(ENDPOINT); } };

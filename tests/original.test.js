@@ -11,7 +11,7 @@ test('all vendor files match SHA-256 pins and upstream commit bytes', () => {
   expect(result.problems).toEqual([]);
   expect(result.identical).toBe(result.files);
   expect(result.comparedWithGit).toBe(result.files);
-  expect(result.patched).toBe(9);
+  expect(result.patched).toBe(8);
 });
 
 test('verification rejects changed and unpinned vendor files', () => {

@@ -676,7 +676,7 @@ var receipt_default = `function createTokenCostReceiptPresetDefinitions(){
     else renderSettings();
   });
   on(document,'keydown',event=>{if(!root.hidden&&event.key==='Escape')closePanel()});
-  on(document,'pointerdown',event=>{if(!root.hidden&&event.target instanceof Node&&!root.contains(event.target)&&!event.target.closest?.(\`.\${MESSAGE_BUTTON}, .lv-receipt-extras\`))closePanel()},true);
+  on(document,'pointerdown',event=>{if(!root.hidden&&event.target instanceof Node&&!root.contains(event.target)&&!event.target.closest?.(\`.\${MESSAGE_BUTTON}\`))closePanel()},true);
   on(window,'resize',placePanel);
   storage.get().then(saved=>{
     const state=saved?.value&&typeof saved.value==='object'?saved.value:saved;
@@ -1010,7 +1010,7 @@ function aggregateReports(reports, engine, turns, { chatId, from = -Infinity, to
 // src/hub-ui.js
 function mountHub(ctx, win, currentChat, recentUsage = () => null) {
   const doc = win.document, link = storageLink(ctx, 15000, "token-receipt-hub");
-  let data, engine, current, stopped = false, busy = false, loadVersion = 0;
+  let data, engine, current, stopped = false, busy = false, loadVersion = 0, failure = "", failureKey = null;
   const style = doc.createElement("style");
   style.textContent = `.lv-receipt-extras{font:12px/1.5 system-ui;color:var(--foreground,#eee);box-sizing:border-box}
 .lv-usage-panel{position:static;width:100%;min-width:0;max-width:100%;padding:12px;overflow-wrap:anywhere}
@@ -1018,7 +1018,7 @@ function mountHub(ctx, win, currentChat, recentUsage = () => null) {
 .lv-usage-panel[hidden]{display:none}.lv-usage-panel h3{margin:0 0 8px}.lv-usage-panel label{display:block;margin:6px 0}.lv-usage-panel input:not([type=checkbox]),.lv-usage-panel select,.lv-usage-panel textarea{box-sizing:border-box;width:100%;padding:5px;color:inherit;background:var(--secondary,#333);border:1px solid #777;border-radius:4px}.lv-usage-panel button{cursor:pointer;color:inherit;background:var(--secondary,#333);border:1px solid #777;border-radius:5px;padding:5px}.lv-usage-panel table{width:100%;border-collapse:collapse}.lv-usage-panel td,.lv-usage-panel th{border-bottom:1px solid #7775;text-align:left;padding:5px;overflow-wrap:anywhere}.lv-usage-panel small{display:block;opacity:.8}
 .lv-turn-line,.lv-receipt-note{position:static;overflow-wrap:anywhere;font:11px/1.4 system-ui;margin-top:5px}
 #mari-token-receipt .lv-turn-line button{border:0;padding:0 0 0 6px;text-decoration:underline;background:transparent;font:inherit;cursor:pointer}
-.lv-receipt-note{color:#f5b84b}
+.lv-receipt-note{color:#f5b84b}.lv-receipt-error{display:block;color:var(--destructive,#ff6b9d);font:11px/1.4 system-ui;overflow-wrap:anywhere}
 `;
   const panel = doc.createElement("section");
   panel.id = "lv-usage-panel";
@@ -1033,11 +1033,11 @@ function mountHub(ctx, win, currentChat, recentUsage = () => null) {
     <h3>턴당 가격</h3><small>원작 단가 설정에서 저장한 통화를 따릅니다. 확장 호출에 저장 단가가 없으면 원작 프리셋을 사용합니다.</small>
     <label>모델<select data-hub="model"></select></label><p data-hub="currency"></p>
     <label>턴당 가격<input data-hub="price" type="number" min="0" step="any" placeholder="비워 두면 끔"></label>
-    <label><input data-hub="only" type="checkbox"> 토큰 요금 대신 턴당만</label><button data-hub="save-turn">턴당 가격 저장</button>
+    <label><input data-hub="only" type="checkbox"> 토큰 요금 대신 턴당만</label><button data-hub="save-turn">턴당 가격 저장</button><p data-hub="turn-error" role="alert" tabindex="-1" hidden></p>
     <details><summary>수신·보존 설정</summary>
-      <label>허용 확장 식별자 (쉼표 또는 줄바꿈)<textarea data-hub="allowlist" rows="4"></textarea></label>
+      <label>허용 확장 식별자 (쉼표 또는 줄바꿈)<textarea data-hub="allowlist" rows="4" readonly></textarea></label>
       <small>이 허용 목록은 모든 사용자에게 적용되는 공유 설정입니다. 호스트는 확장 ID만 보증하며, 사용자 귀속은 생산자가 보고한 userId를 신뢰합니다.</small>
-      <button data-hub="save-allowlist">공유 허용 목록 저장</button>
+      <small data-hub="shared-note">관리자만 바꿀 수 있습니다</small><button data-hub="save-allowlist" disabled>공유 허용 목록 저장</button>
       <label>사용자별 보존 개수<input data-hub="maxReports" type="number" min="1" step="1"></label>
       <label>보존 일수<input data-hub="days" type="number" min="1" step="1"></label>
       <small>보존 범위를 줄이면 오래된 보고가 삭제됩니다. 지출이나 호출 횟수를 제한하지 않습니다.</small>
@@ -1052,6 +1052,9 @@ function mountHub(ctx, win, currentChat, recentUsage = () => null) {
   const note = doc.createElement("div");
   note.className = "lv-receipt-note";
   note.setAttribute("role", "note");
+  const popupError = doc.createElement("span");
+  popupError.className = "lv-receipt-error";
+  popupError.setAttribute("role", "alert");
   doc.head.append(style);
   const el = (key) => panel.querySelector(`[data-hub="${key}"]`);
   const text = (tag, value) => {
@@ -1062,6 +1065,32 @@ function mountHub(ctx, win, currentChat, recentUsage = () => null) {
   const amount = (v, currency) => `${engine.money(v, currency)}${engine.supportsFx(currency) ? ` · ${engine.won(v, currency)}` : ""}`;
   function status(value) {
     el("status").textContent = value;
+  }
+  function sharedAccess() {
+    const editable = data?.canEditShared === true;
+    el("allowlist").readOnly = !editable;
+    el("save-allowlist").disabled = busy || !editable;
+    el("shared-note").hidden = editable;
+  }
+  function clearFailure() {
+    failure = "";
+    failureKey = null;
+    popupError.remove();
+    el("turn-error").hidden = true;
+    el("turn-error").textContent = "";
+  }
+  function showFailure(message, key = current?.key) {
+    failure = message;
+    failureKey = key || null;
+    status(message);
+    sync();
+    el("turn-error").textContent = message;
+    el("turn-error").hidden = false;
+    if (panel.isConnected) {
+      try {
+        el("turn-error").scrollIntoView?.({ block: "nearest" });
+      } catch {}
+    }
   }
   function options() {
     const selected = el("model").value;
@@ -1152,11 +1181,15 @@ function mountHub(ctx, win, currentChat, recentUsage = () => null) {
 `);
       el("maxReports").value = String(next.retention.maxReports);
       el("days").value = String(next.retention.days);
+      clearFailure();
       status(action === "list" ? "" : "저장되었습니다.");
       render();
     } catch {
-      if (!stopped)
-        status("설정을 읽거나 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      if (!stopped && version === loadVersion) {
+        if (action === "allowlist" && data)
+          data.canEditShared = false;
+        showFailure(action === "turn" ? "턴당 가격을 저장하지 못했습니다. 다시 시도해 주세요." : "설정을 읽거나 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.", value?.key);
+      }
     } finally {
       busy = false;
       if (!stopped) {
@@ -1164,10 +1197,12 @@ function mountHub(ctx, win, currentChat, recentUsage = () => null) {
           b.disabled = false;
         });
         fillTurn();
+        sharedAccess();
       }
     }
   }
   edit.onclick = () => {
+    doc.getElementById("mari-token-receipt")?.querySelector('[data-act="close"]')?.click();
     entries.open();
     if (current) {
       el("model").value = current.key;
@@ -1192,6 +1227,7 @@ function mountHub(ctx, win, currentChat, recentUsage = () => null) {
     if (!root || root.hidden || !total?.isConnected || !root.contains(total)) {
       turnLine.remove();
       note.remove();
+      popupError.remove();
       return;
     }
     let after = total;
@@ -1211,8 +1247,19 @@ function mountHub(ctx, win, currentChat, recentUsage = () => null) {
         note.textContent = notes;
       if (after.nextElementSibling !== note)
         after.after(note);
+      after = note;
     } else
       note.remove();
+    if (failure && (!failureKey || failureKey === current.key)) {
+      if (popupError.textContent !== failure)
+        popupError.textContent = failure;
+      if (q?.enabled) {
+        if (popupError.parentElement !== turnLine)
+          turnLine.append(popupError);
+      } else if (after.nextElementSibling !== popupError)
+        after.after(popupError);
+    } else
+      popupError.remove();
   }
   const entries = addEntries(ctx, panel, () => {
     if (!busy && !stopped)
@@ -1231,8 +1278,10 @@ function mountHub(ctx, win, currentChat, recentUsage = () => null) {
         sync();
     },
     sync,
+    showFailure,
     chatChanged() {
       current = null;
+      clearFailure();
       render();
     },
     attachStatus(node) {
@@ -1245,6 +1294,7 @@ function mountHub(ctx, win, currentChat, recentUsage = () => null) {
       panel.remove();
       turnLine.remove();
       note.remove();
+      popupError.remove();
       style.remove();
     }
   };
@@ -1597,6 +1647,7 @@ function mount(ctx, original, win = window) {
               if (!stopped) {
                 status.textContent = `영수증 설정 저장 실패: ${error.message}`;
                 status.hidden = false;
+                hub.showFailure("영수증 설정을 저장하지 못했습니다. 다시 시도해 주세요.");
               }
               throw error;
             }
@@ -1626,6 +1677,7 @@ function mount(ctx, original, win = window) {
         return;
       status.textContent = `Token Cost Receipt 시작 실패: ${error.message} · 확장을 다시 켜 주세요.`;
       status.hidden = false;
+      hub.showFailure("영수증 설정을 불러오지 못했습니다. 확장을 다시 켜 주세요.");
     }
   }
   const ready = begin();

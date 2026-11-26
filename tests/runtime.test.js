@@ -13,7 +13,7 @@ const msg = (id = 'm1', provider = 'google', model = 'gemini-4-argon') => ({ id,
   send_date: 1794000000, index_in_chat: 1, extra: { generationMetrics: { provider, model },
     usage: { prompt_tokens: 1000, completion_tokens: 200, total_tokens: 1700 } } });
 
-async function harness({ bubble = false, rows = [msg()], sources, failStorage = false, compiled = false, hubState = {}, width = 390, missingUI = false, profiles = {} } = {}) {
+async function harness({ bubble = false, rows = [msg()], sources, failStorage = false, compiled = false, hubState = {}, width = 390, missingUI = false, profiles = {}, role = 'admin', hostToast = false } = {}) {
   const win = new Window({ url: 'http://tailscale.test', width, height: 844,
     settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true } });
   const net = [], writes = [], events = new Map(), backendListeners = new Set();
@@ -25,14 +25,17 @@ async function harness({ bubble = false, rows = [msg()], sources, failStorage = 
     net.push({ url, init });
     return new Response(JSON.stringify({ rates: { KRW: 1400 }, date: '2026-11-25' }));
   };
-  let savedHub = structuredClone(hubState);
+  let savedHub = structuredClone(hubState), failHubSave = false;
+  const toasts = [];
   let backend;
   const off = start({
+    users: { async getRole() { return role; } },
+    toast: hostToast ? { error(message, options) { toasts.push([message, options]); } } : undefined,
     onFrontendMessage(fn) { backend = fn; return () => {}; },
     userStorage: {
       async exists() { return true; },
       async getJson(path) { if (failStorage) throw new Error('offline'); return path.startsWith('extension-usage/') ? savedHub : saved; },
-      async setJson(path, value, options) { writes.push({ path, value, options }); if (path.startsWith('extension-usage/')) savedHub = structuredClone(value); else saved = structuredClone(value); },
+      async setJson(path, value, options) { if (failHubSave && path.startsWith('extension-usage/')) throw new Error('save offline'); writes.push({ path, value, options }); if (path.startsWith('extension-usage/')) savedHub = structuredClone(value); else saved = structuredClone(value); },
     },
     sendToFrontend(frame, userId, options) { for (const listener of backendListeners) listener(frame); },
   });
@@ -43,7 +46,8 @@ async function harness({ bubble = false, rows = [msg()], sources, failStorage = 
   win.document.body.append(inputBar, drawerRoot);
   const activated = new Set(), entryClicks = new Set();
   let tabOptions, actionOptions, tabDestroyed = false, actionDestroyed = false;
-  const activateTab = () => { drawerRoot.hidden = false; for (const fn of activated) fn(); };
+  const activationPopupHidden = [];
+  const activateTab = () => { activationPopupHidden.push(win.document.getElementById('mari-token-receipt')?.hidden); drawerRoot.hidden = false; for (const fn of activated) fn(); };
   menu.onclick = () => { for (const fn of entryClicks) fn(); };
   const ui = {
     registerDrawerTab(options) {
@@ -75,7 +79,8 @@ async function harness({ bubble = false, rows = [msg()], sources, failStorage = 
     ? new win.Function('ctx', readFileSync('dist/frontend.js', 'utf8').replace(/export\s*\{[^}]*\};?/g, '') + '\nreturn setup(ctx);')(ctx)
     : mount(ctx, original, win);
   await cleanup.ready; await tick();
-  return { win, card, rows, net, writes, events, drawerRoot, input, inputBar,
+  return { win, card, rows, net, writes, events, drawerRoot, input, inputBar, toasts, activationPopupHidden,
+    failHubSave(value) { failHubSave = value; },
     entries: () => ({ tabOptions, actionOptions, tabDestroyed, actionDestroyed, listeners: activated.size + entryClicks.size }),
     async openHub() { menu.click(); await tick(); },
     async activateTab() { activateTab(); await tick(); },
@@ -362,6 +367,7 @@ for (const compiled of [false, true]) {
         expect(h.inputBar.contains(line)).toBe(false);
         noFloatingUI();
         await h.click('.lv-turn-line button'); expect(h.drawerRoot.hidden).toBe(false);
+        expect(h.root().hidden).toBe(true); expect(h.activationPopupHidden.at(-1)).toBe(true);
         await h.click('[data-act="close"]'); expect(line.isConnected).toBe(false);
         h.drawerRoot.hidden = true;
         h.input.focus(); h.input.value = '입력 가능'; expect(h.win.document.activeElement).toBe(h.input);
@@ -429,6 +435,8 @@ for (const compiled of [false, true]) {
         expect(h.win.document.querySelector('.lv-turn-companion')).toBeNull();
         h.drawerRoot.hidden = true;
         await h.click('.lv-turn-line button'); expect(h.drawerRoot.hidden).toBe(false);
+        expect(h.root().hidden).toBe(true); expect(h.activationPopupHidden.at(-1)).toBe(true);
+        await h.click();
       }
       field('price').value = ''; await h.click('[data-hub="save-turn"]');
       expect(body.querySelector('.lv-turn-line')).toBeNull();
@@ -439,6 +447,70 @@ for (const compiled of [false, true]) {
       expect(body.querySelector('.lv-turn-line').textContent).toContain('적용 합계 USD 0.000000');
       await h.click('[data-act="help"]'); expect(h.root().querySelector('.lv-turn-line')).toBeNull();
       await h.click('[data-act="help"]'); expect(h.root().querySelectorAll('.lv-turn-line')).toHaveLength(1);
+    } finally { await h.stop(); }
+  });
+}
+
+for (const compiled of [false, true]) {
+  for (const role of ['user', 'admin']) {
+    test(`shared settings read-only UI survives refresh: ${compiled ? 'dist' : 'source'} ${role}`, async () => {
+      const h = await harness({ compiled, role });
+      try {
+        await h.openHub();
+        const check = () => {
+          expect(h.drawerRoot.querySelector('[data-hub="allowlist"]').readOnly).toBe(role === 'user');
+          expect(h.drawerRoot.querySelector('[data-hub="save-allowlist"]').disabled).toBe(role === 'user');
+          expect(h.drawerRoot.querySelector('[data-hub="shared-note"]').hidden).toBe(role === 'admin');
+          expect(h.drawerRoot.querySelector('[data-hub="shared-note"]').textContent).toBe('관리자만 바꿀 수 있습니다');
+          expect(h.drawerRoot.querySelector('[data-hub="save-retention"]').disabled).toBe(false);
+        };
+        check(); await h.click('[data-hub="refresh"]'); check();
+      } finally { await h.stop(); }
+    });
+  }
+  test(`drawer pointer restores original close behavior: ${compiled ? 'dist' : 'source'}`, async () => {
+    const h = await harness({ compiled });
+    try {
+      await h.click(); expect(h.root().hidden).toBe(false);
+      await h.openHub();
+      h.drawerRoot.querySelector('[data-hub="price"]').dispatchEvent(new h.win.PointerEvent('pointerdown', { bubbles: true }));
+      await tick(); expect(h.root().hidden).toBe(true); expect(h.button().getAttribute('aria-expanded')).toBe('false');
+    } finally { await h.stop(); }
+  });
+  for (const hostToast of [false, true]) {
+    test(`turn save failure remains visible after closing popup for drawer: ${compiled ? 'dist' : 'source'} toast ${hostToast}`, async () => {
+      const h = await harness({ compiled, hostToast, hubState: { turns: { 'google::gemini-4-argon': { price: 0.5 } } } });
+      const field = key => h.drawerRoot.querySelector(`[data-hub="${key}"]`);
+      try {
+        await h.click(); await h.click('.lv-turn-line button');
+        expect(h.root().hidden).toBe(true); expect(h.activationPopupHidden.at(-1)).toBe(true);
+        h.failHubSave(true); field('price').value = '0.9'; await h.click('[data-hub="save-turn"]');
+        expect(field('turn-error').hidden).toBe(false);
+        expect(field('turn-error').textContent).toContain('턴당 가격을 저장하지 못했습니다');
+        expect(h.drawerRoot.hidden).toBe(false);
+        if (hostToast) expect(h.toasts.at(-1)).toEqual(['턴당 가격을 저장하지 못했습니다. 다시 시도해 주세요.', { userId: 'user1', title: '토큰 영수증' }]);
+        await h.click();
+        expect(h.root().querySelector('.lv-turn-line').textContent).toContain('USD 0.5000');
+        expect(h.root().querySelector('.lv-turn-line .lv-receipt-error').textContent).toContain('저장하지 못했습니다');
+        h.failHubSave(false); field('price').value = '0.9'; await h.click('[data-hub="save-turn"]');
+        expect(field('turn-error').hidden).toBe(true);
+        expect(h.root().querySelector('.lv-receipt-error')).toBeNull();
+        expect(h.root().querySelector('.lv-turn-line').textContent).toContain('USD 0.9000');
+      } finally { await h.stop(); }
+    });
+  }
+}
+
+for (const compiled of [false, true]) {
+  test(`startup storage failure sends a targeted toast and keeps inline fallback: ${compiled ? 'dist' : 'source'}`, async () => {
+    const h = await harness({ compiled, failStorage: true, hostToast: true });
+    try {
+      expect(h.root()).toBeNull(); expect(h.writes).toHaveLength(0);
+      expect(h.toasts).toHaveLength(1);
+      expect(h.toasts[0][1]).toEqual({ userId: 'user1', title: '토큰 영수증' });
+      expect(h.drawerRoot.querySelector('[data-hub="turn-error"]').textContent).toContain('불러오지 못했습니다');
+      expect(h.drawerRoot.querySelector('[data-hub="turn-error"]').hidden).toBe(false);
+      expect(h.drawerRoot.querySelector('[data-hub="save-allowlist"]').disabled).toBe(true);
     } finally { await h.stop(); }
   });
 }

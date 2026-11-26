@@ -43,11 +43,7 @@ export const PATCHES = [
     anchor: "    const selectedPreset=()=>PRESETS.find(item=>item.id===body.querySelector('[name=preset]').value);",
     replacement: "    marinara.receipt.rendered?.(g,{total:c.total,currency},body);\n    const selectedPreset=()=>PRESETS.find(item=>item.id===body.querySelector('[name=preset]').value);",
   },
-  {
-    id: 'companion-pointer',
-    anchor: '!root.contains(event.target)&&!event.target.closest?.(`.${MESSAGE_BUTTON}`)',
-    replacement: '!root.contains(event.target)&&!event.target.closest?.(`.${MESSAGE_BUTTON}, .lv-receipt-extras`)',
-  },
+
 ];
 export function applyPatches(source) {
   let result = source;

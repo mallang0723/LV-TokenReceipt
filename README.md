@@ -2,7 +2,7 @@
 
 Private personal Lumiverse/Spindle port of [minikkeuen/Marinara-token-cost-receipt](https://github.com/minikkeuen/Marinara-token-cost-receipt), original **3.1.0**, commit `6208dccbed669b417e4160675d486a02645895c8`.
 
-Port version: **3.1.0-lv.2-v3**. Minimum Lumiverse: **1.2.5**.
+Port version: **3.1.0-lv.2-v4**. Minimum Lumiverse: **1.2.5**.
 
 The original receipt, help, source settings, model prices, 42 presets, exchange rates and pricing rules run from the preserved original source. The receipt icon appears in each assistant message footer. Minimal display uses the RP settings; bubble display uses the conversation setting. The backend stores per-user settings and cooperative extension usage reports; the frontend adapts saved usage and runs the original UI. No new model requests are made.
 
@@ -10,7 +10,7 @@ Google-native and Vertex Gemini-native connections in Lumiverse 1.2.5 lose cache
 
 The price-settings TTL note points to Lumiverse’s Anthropic connection settings, where enabling prompt caching reveals the 5-minute/1-hour selector. The receipt selector controls pricing only. Source evidence is recorded in the parity table.
 
-See the [complete parity table and nine anchor patches](docs/token-cost-receipt-3.1.0-parity.md). All 23 vendor files, including the original screenshots and seven test suites, remain byte-identical. LICENSE is retained unchanged. The original repository instruction documents are not extension assets and are excluded.
+See the [complete parity table and eight anchor patches](docs/token-cost-receipt-3.1.0-parity.md). All 23 vendor files, including the original screenshots and seven test suites, remain byte-identical. LICENSE is retained unchanged. The original repository instruction documents are not extension assets and are excluded.
 
 ## Use and verification
 
@@ -43,11 +43,11 @@ Live installation, real swipe/virtualization behavior, settings across host rest
 확장 서랍의 **「토큰 영수증」** 탭(짧은 이름 「영수증」) 또는 입력창 메뉴의 **「토큰 영수증」** 항목으로 엽니다. 허브는 서랍 탭 내부에 표시됩니다. 3.1.0-lv.2-v2에서는 입력창을 가리던 상시 고정 버튼을 제거했습니다. 서랍·메뉴 API가 없는 환경에서도 떠 있는 대체 버튼을 만들지 않습니다.
 
 - **확장 호출:** 현재 채팅 또는 전체 채팅과 시작일·종료일을 선택하면 확장/기능별 호출 수·토큰·예상 비용을 볼 수 있습니다. 새 보고는 열기/새로고침으로 읽습니다. 저장된 모델 단가를 우선 사용하고 없으면 원작 프리셋과 계산 함수를 재사용합니다. native Gemini 캐시는 「미확인」이며 읽기 차감을 하지 않습니다.
-- **턴당 가격:** 서랍의 모델 선택기에서 입력합니다. 팝업을 열기 전에도 현재 채팅의 최근 assistant 사용량과 저장된 가격 프로필로 목록을 채웁니다. 빈칸은 끔, 숫자 0은 유효한 값입니다. 기본은 토큰 비용에 턴당 가격을 더하며, **「토큰 요금 대신 턴당만」**을 켜면 턴당 가격만 적용합니다. 메시지와 확장 호출에 공통 적용합니다. 원작 「턴 합계」는 토큰 비용 그대로이고 턴당 가격이 설정된 모델만 원작 팝업의 「턴 합계」 바로 아래에 **턴당·적용 합계·원화 예상액**과 「턴당 가격 설정」 서랍 링크를 표시합니다. 꺼져 있으면 추가 줄과 링크가 없습니다. Gemini 캐시 미확인 안내도 팝업 내부에 표시합니다. 별도 companion은 제거했고 원작 팝업의 위치·크기 CSS는 유지합니다. 오류 안내도 서랍 내부에 표시합니다.
+- **턴당 가격:** 서랍의 모델 선택기에서 입력합니다. 팝업을 열기 전에도 현재 채팅의 최근 assistant 사용량과 저장된 가격 프로필로 목록을 채웁니다. 빈칸은 끔, 숫자 0은 유효한 값입니다. 기본은 토큰 비용에 턴당 가격을 더하며, **「토큰 요금 대신 턴당만」**을 켜면 턴당 가격만 적용합니다. 메시지와 확장 호출에 공통 적용합니다. 원작 「턴 합계」는 토큰 비용 그대로이고 턴당 가격이 설정된 모델만 원작 팝업의 「턴 합계」 바로 아래에 **턴당·적용 합계·원화 예상액**과 「턴당 가격 설정」 서랍 링크를 표시합니다. 꺼져 있으면 추가 줄과 링크가 없습니다. Gemini 캐시 미확인 안내도 팝업 내부에 표시합니다. 별도 companion은 제거했고 원작 팝업의 위치·크기 CSS는 유지합니다. 설정 링크는 원작 닫기 버튼을 통해 팝업을 먼저 닫고 서랍을 엽니다. 저장 실패는 해당 사용자에게 호스트 toast로 알리고, 서랍 저장 버튼 근처와 해당 팝업의 턴당 줄에도 오류를 표시합니다. toast API가 없어도 inline 오류를 유지합니다.
 - **통화:** 원작의 모델 통화와 저장 환율을 사용합니다. 통화가 다르면 별도로 합산합니다. 설정 변경은 보존된 보고를 현재 설정으로 다시 계산하므로 확정 청구 내역은 아닙니다.
 - **보존:** 사용자별 최근 2,000개 / 90일이 기본이며 설정에서 바꿀 수 있습니다. 보존을 줄이면 오래된 보고가 삭제됩니다. 지출이나 생성 횟수 제한이 아니며, 합계에는 보존된 보고만 포함됩니다.
 
-**신뢰 모델:** Lumiverse RPC는 호출 확장의 ID만 보증합니다. 보고서의 `userId`와 `chatId`는 호스트 인증값이 아니며 **허용된 생산자를 신뢰**합니다. 기본 허용 식별자는 `st_translator`, `anon_memory_lv`, `chronicle_lv`, `memory_autoinject_lv`입니다. 허용 목록은 편집 가능한 **모든 사용자 공통 설정**이고, 보고·보존·턴당 가격은 사용자별 저장입니다. outbox는 공유 메모리에서 추가 권한 없이 읽을 수 있으므로 본문·비밀값을 보내지 않아야 합니다.
+**신뢰 모델:** Lumiverse RPC는 호출 확장의 ID만 보증합니다. 보고서의 `userId`와 `chatId`는 호스트 인증값이 아니며 **허용된 생산자를 신뢰**합니다. 기본 허용 식별자는 `st_translator`, `anon_memory_lv`, `chronicle_lv`, `memory_autoinject_lv`입니다. 허용 목록은 **모든 사용자 공통 설정**으로 **관리자·운영자만 저장**할 수 있습니다. 일반 사용자는 값을 읽을 수 있지만 「관리자만 바꿀 수 있습니다」 안내와 함께 편집이 잠깁니다. backend가 호스트의 `spindle.users.getRole(userId)`로 저장 직전에 권한을 확인합니다. 역할 API가 없거나 실패하면 공유 설정 저장을 거부합니다. 이와 별도로 보고·보존·턴당 가격은 사용자별 저장입니다. outbox는 공유 메모리에서 추가 권한 없이 읽을 수 있으므로 본문·비밀값을 보내지 않아야 합니다.
 
 다른 확장에는 [생산자 도우미](src/sdk/report-usage.js)를 복사하고 실제 생성 결과와 알려진 모델/공급자로 호출해야 합니다. 허용 목록에 있다고 자동 수집되지 않습니다. 도우미는 수신 확장이 꺼져 있거나 오류가 나도 생성 호출자에게 throw하지 않습니다. 이번 변경은 다른 생산자 저장소를 수정하지 않습니다. [RPC 계약·스키마·보존·신뢰 경계](docs/extension-usage-hook-design.md)에 연동 예제가 있습니다.
 

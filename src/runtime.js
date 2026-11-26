@@ -165,7 +165,7 @@ export function mount(ctx, original, win = window) {
           get: async () => saved,
           patch: async value => {
             try { return await storage.patch(value); }
-            catch (error) { if (!stopped) { status.textContent = `영수증 설정 저장 실패: ${error.message}`; status.hidden = false; } throw error; }
+            catch (error) { if (!stopped) { status.textContent = `영수증 설정 저장 실패: ${error.message}`; status.hidden = false; hub.showFailure('영수증 설정을 저장하지 못했습니다. 다시 시도해 주세요.'); } throw error; }
           },
         },
         onCleanup: fn => disposers.push(fn),
@@ -188,6 +188,7 @@ export function mount(ctx, original, win = window) {
       if (stopped) return;
       status.textContent = `Token Cost Receipt 시작 실패: ${error.message} · 확장을 다시 켜 주세요.`;
       status.hidden = false;
+      hub.showFailure('영수증 설정을 불러오지 못했습니다. 확장을 다시 켜 주세요.');
     }
   }
   const ready = begin();

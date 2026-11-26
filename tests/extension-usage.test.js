@@ -6,8 +6,9 @@ import { withTurn } from '../src/turn-price.js';
 
 const report = (patch = {}) => ({ v: 1, reportId: 'r1', userId: 'user-a', chatId: 'chat-a', feature: '번역',
   model: 'gpt-5.5', provider: 'openai', usage: { prompt: 1000, completion: 200, total: 1200 }, at: new Date().toISOString(), ...patch });
-function harness({ ownerScoped = false } = {}) {
+function harness({ ownerScoped = false, noRole = false, failRole = false, toastThrows = false } = {}) {
   const files = new Map(), shared = new Map(), endpoints = new Map(), reads = [], replies = [];
+  const roles = new Map([['user-a', 'admin'], ['user-b', 'user']]), roleCalls = [], toasts = [];
   let frontend;
   function pool(owner) {
     const owned = name => name.startsWith(`${owner}.`) ? name : `${owner}.${name}`;
@@ -24,6 +25,8 @@ function harness({ ownerScoped = false } = {}) {
     };
   }
   const api = {
+    users: noRole ? undefined : { async getRole(userId) { roleCalls.push(userId); if (failRole) throw new Error('role unavailable'); return roles.get(userId); } },
+    toast: { error(message, options) { if (toastThrows) throw new Error('toast unavailable'); toasts.push([message, options]); } },
     rpcPool: pool('token_cost_receipt_lv'),
     storage: { async exists(key) { return shared.has(key); }, async read(key) { return shared.get(key); }, async write(key, value) { shared.set(key, value); } },
     userStorage: {
@@ -35,12 +38,12 @@ function harness({ ownerScoped = false } = {}) {
     sendToFrontend(...args) { replies.push(args); },
   };
   let stop = start(api), seq = 0;
-  return { files, shared, reads, replies, pool,
+  return { files, shared, reads, replies, pool, roles, roleCalls, toasts,
     stop() { stop(); }, restart() { stop(); stop = start(api); },
     async send(r = report(), owner = DEFAULT_ALLOWLIST[0]) { const p = pool(owner); p.sync(OUTBOX, r, { requires: [] }); return p.read(ENDPOINT); },
-    async call(action = 'list', value, userId = 'user-a') {
+    async call(action = 'list', value, userId = 'user-a', extra = {}) {
       const requestId = String(++seq);
-      frontend({ type: 'token-receipt-hub', requestId, action, value }, userId, 'frontend-session');
+      frontend({ ...extra, type: 'token-receipt-hub', requestId, action, value }, userId, 'frontend-session');
       for (let i = 0; i < 100; i++) {
         await new Promise(r => setTimeout(r, 1));
         const reply = replies.find(([r]) => r.requestId === requestId);
@@ -195,4 +198,48 @@ test('corrupt saved reports and failed allowlist loading fail closed', async () 
     expect((await h.send()).reason).toBe('unavailable');
     expect(h.reads.length).toBe(before + 1);
   } finally { h.stop(); }
+});
+
+test('shared allowlist requires the authenticated admin/operator, ignores forged roles, and rechecks changes', async () => {
+  const h = harness();
+  try {
+    const [readonly] = await h.call('list', undefined, 'user-b');
+    expect(readonly.data.canEditShared).toBe(false);
+    const before = h.shared.size;
+    const [denied] = await h.call('allowlist', ['malicious_ext'], 'user-b', { userId: 'user-a', role: 'operator', canEditShared: true });
+    expect(denied.ok).toBe(false); expect(denied.error).toBe('관리자만 바꿀 수 있습니다');
+    expect(h.shared.size).toBe(before); expect(h.roleCalls.at(-1)).toBe('user-b');
+    const [admin] = await h.call('allowlist', ['admin_ext']);
+    expect(admin.ok).toBe(true); expect(admin.data.canEditShared).toBe(true);
+    h.roles.set('user-a', 'operator');
+    expect((await h.call('allowlist', ['operator_ext']))[0].ok).toBe(true);
+    h.roles.set('user-a', 'user');
+    expect((await h.call('allowlist', ['revoked_ext']))[0].ok).toBe(false);
+    expect(JSON.parse(h.shared.get('usage-allowlist.json'))).toEqual(['operator_ext']);
+    // Retention is private to the authenticated user, so it does not require admin privileges.
+    expect((await h.call('retention', { maxReports: 30, days: 10 }, 'user-b'))[0].ok).toBe(true);
+    expect((await h.call('list'))[0].data.retention.maxReports).toBe(2000);
+  } finally { h.stop(); }
+});
+
+for (const options of [{ noRole: true }, { failRole: true }]) {
+  test(`missing or failing role lookup fails closed: ${JSON.stringify(options)}`, async () => {
+    const h = harness(options);
+    try {
+      expect((await h.call('list'))[0].data.canEditShared).toBe(false);
+      expect((await h.call('allowlist', []))[0].ok).toBe(false);
+      expect(h.shared.size).toBe(0);
+    } finally { h.stop(); }
+  });
+}
+
+test('failure toast targets only the requesting user and notification failure cannot suppress the response', async () => {
+  for (const toastThrows of [false, true]) {
+    const h = harness({ toastThrows });
+    try {
+      const [reply] = await h.call('turn', { key: 'openai::gpt-5.5', price: -1 }, 'user-b');
+      expect(reply.ok).toBe(false);
+      if (!toastThrows) expect(h.toasts).toEqual([['턴당 가격을 저장하지 못했습니다. 다시 시도해 주세요.', { userId: 'user-b', title: '토큰 영수증' }]]);
+    } finally { h.stop(); }
+  }
 });

@@ -30,6 +30,11 @@ export function start(api) {
         } else if (frame.action !== 'get') throw new Error('Unsupported settings action');
         api.sendToFrontend({ type: KIND, requestId: frame.requestId, ok: true, data }, userId, { frontendSessionId });
       } catch (error) {
+        // Toast is a backend API on both supported hosts. Always target the authenticated user.
+        try { api.toast?.error?.(frame.action === 'turn'
+          ? '턴당 가격을 저장하지 못했습니다. 다시 시도해 주세요.'
+          : '영수증 설정을 읽거나 저장하지 못했습니다. 다시 시도해 주세요.',
+          { userId, title: '토큰 영수증' }); } catch { /* Inline frontend errors remain available. */ }
         api.sendToFrontend({ type: frame.type, requestId: frame.requestId, ok: false, error: String(error?.message || error) }, userId, { frontendSessionId });
       }
     };

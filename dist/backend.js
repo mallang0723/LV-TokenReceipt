@@ -105,15 +105,27 @@ function createUsageHub(api, enqueue) {
       return { reportId, status: "rejected", reason: "unavailable" };
     }
   }
+  async function canEditShared(userId) {
+    try {
+      if (typeof api.users?.getRole !== "function")
+        return false;
+      const role = await api.users.getRole(userId);
+      return role === "operator" || role === "admin";
+    } catch {
+      return false;
+    }
+  }
   async function frontend(frame, userId) {
     await ready;
     if (!/^[a-zA-Z0-9_-]{1,128}$/.test(userId))
       throw new Error("\uC0AC\uC6A9\uC790 \uC2DD\uBCC4\uC790\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694.");
     if (frame.action === "allowlist") {
-      const next = checkAllowlist(frame.value);
-      if (!api.storage)
-        throw new Error("\uACF5\uC720 \uC124\uC815 \uC800\uC7A5\uC18C\uB97C \uC0AC\uC6A9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4.");
       await enqueue(GLOBAL_QUEUE, async () => {
+        if (!await canEditShared(userId))
+          throw new Error("\uAD00\uB9AC\uC790\uB9CC \uBC14\uAFC0 \uC218 \uC788\uC2B5\uB2C8\uB2E4");
+        const next = checkAllowlist(frame.value);
+        if (!api.storage)
+          throw new Error("\uACF5\uC720 \uC124\uC815 \uC800\uC7A5\uC18C\uB97C \uC0AC\uC6A9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4.");
         await api.storage.write(SETTINGS, JSON.stringify(next));
         allowed = next;
       });
@@ -130,7 +142,7 @@ function createUsageHub(api, enqueue) {
       throw new Error("\uC9C0\uC6D0\uD558\uC9C0 \uC54A\uB294 \uC694\uCCAD\uC785\uB2C8\uB2E4.");
     data.reports = prune(data.reports, data.retention);
     await save(userId, data);
-    return { ...data, allowlist: [...allowed] };
+    return { ...data, allowlist: [...allowed], canEditShared: await canEditShared(userId) };
   }
   if (api.rpcPool?.handle)
     api.rpcPool.handle(ENDPOINT, answer, { requires: [] });
@@ -177,6 +189,9 @@ function start(api) {
           throw new Error("Unsupported settings action");
         api.sendToFrontend({ type: KIND, requestId: frame.requestId, ok: true, data }, userId, { frontendSessionId });
       } catch (error) {
+        try {
+          api.toast?.error?.(frame.action === "turn" ? "\uD134\uB2F9 \uAC00\uACA9\uC744 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694." : "\uC601\uC218\uC99D \uC124\uC815\uC744 \uC77D\uAC70\uB098 \uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694.", { userId, title: "\uD1A0\uD070 \uC601\uC218\uC99D" });
+        } catch {}
         api.sendToFrontend({ type: frame.type, requestId: frame.requestId, ok: false, error: String(error?.message || error) }, userId, { frontendSessionId });
       }
     };
