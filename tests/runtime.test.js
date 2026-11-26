@@ -13,8 +13,8 @@ const msg = (id = 'm1', provider = 'google', model = 'gemini-4-argon') => ({ id,
   send_date: 1794000000, index_in_chat: 1, extra: { generationMetrics: { provider, model },
     usage: { prompt_tokens: 1000, completion_tokens: 200, total_tokens: 1700 } } });
 
-async function harness({ bubble = false, rows = [msg()], sources, failStorage = false, compiled = false, hubState = {} } = {}) {
-  const win = new Window({ url: 'http://tailscale.test', width: 390, height: 844,
+async function harness({ bubble = false, rows = [msg()], sources, failStorage = false, compiled = false, hubState = {}, width = 390, missingUI = false } = {}) {
+  const win = new Window({ url: 'http://tailscale.test', width, height: 844,
     settings: { enableJavaScriptEvaluation: true, suppressInsecureJavaScriptEnvironmentWarning: true } });
   const net = [], writes = [], events = new Map(), backendListeners = new Set();
   let activeChat = 'chat1', stateHandler;
@@ -36,7 +36,30 @@ async function harness({ bubble = false, rows = [msg()], sources, failStorage = 
     },
     sendToFrontend(frame, userId, options) { for (const listener of backendListeners) listener(frame); },
   });
+  const drawerRoot = win.document.createElement('div'); drawerRoot.hidden = true;
+  const inputBar = win.document.createElement('div'); inputBar.dataset.component = 'InputBar';
+  const input = win.document.createElement('textarea'); inputBar.append(input);
+  const menu = win.document.createElement('button'); menu.textContent = 'host menu'; inputBar.append(menu);
+  win.document.body.append(inputBar, drawerRoot);
+  const activated = new Set(), entryClicks = new Set();
+  let tabOptions, actionOptions, tabDestroyed = false, actionDestroyed = false;
+  const activateTab = () => { drawerRoot.hidden = false; for (const fn of activated) fn(); };
+  menu.onclick = () => { for (const fn of entryClicks) fn(); };
+  const ui = {
+    registerDrawerTab(options) {
+      tabOptions = options;
+      return { root: drawerRoot, activate: activateTab,
+        onActivate(fn) { activated.add(fn); return () => activated.delete(fn); },
+        destroy() { tabDestroyed = true; drawerRoot.remove(); } };
+    },
+    registerInputBarAction(options) {
+      actionOptions = options;
+      return { onClick(fn) { entryClicks.add(fn); return () => entryClicks.delete(fn); },
+        destroy() { actionDestroyed = true; menu.remove(); } };
+    },
+  };
   const ctx = {
+    ui: missingUI ? undefined : ui,
     getActiveChat: () => ({ chatId: activeChat }),
     messages: { getRecent(limit) { expect(limit).toBe(50); return rows.slice(-limit); } },
     state: { subscribe(id, fn) { expect(id).toBe('chat.active'); stateHandler = fn; return () => {}; } },
@@ -52,7 +75,10 @@ async function harness({ bubble = false, rows = [msg()], sources, failStorage = 
     ? new win.Function('ctx', readFileSync('dist/frontend.js', 'utf8').replace(/export\s*\{[^}]*\};?/g, '') + '\nreturn setup(ctx);')(ctx)
     : mount(ctx, original, win);
   await cleanup.ready; await tick();
-  return { win, card, rows, net, writes, events,
+  return { win, card, rows, net, writes, events, drawerRoot, input, inputBar,
+    entries: () => ({ tabOptions, actionOptions, tabDestroyed, actionDestroyed, listeners: activated.size + entryClicks.size }),
+    async openHub() { menu.click(); await tick(); },
+    async activateTab() { activateTab(); await tick(); },
     root: () => win.document.getElementById('mari-token-receipt'),
     button: () => card.querySelector('.mari-token-receipt-message-button'),
     async click(selector) { const el = selector ? win.document.querySelector(selector) : this.button(); expect(el).toBeTruthy(); el.click(); await tick(); },
@@ -72,7 +98,7 @@ test('original receipt, help, settings, 42 presets, save/recalculate and externa
     expect(h.root().textContent).not.toContain('Gemini 직접 연결');
     const note = h.win.document.querySelector('.lv-receipt-note');
     expect(note.hidden).toBe(false); expect(note.textContent).toContain('캐시 토큰 미확인');
-    expect(note.parentElement).toBe(h.win.document.body);
+    expect(note.parentElement).toBe(h.card.querySelector('[data-lv-receipt]'));
     await h.click('[data-act="help"]'); expect(h.root().textContent).toContain('간단 설정'); expect(note.hidden).toBe(true);
     await h.click('[data-act="settings"]');
     expect(h.root().querySelector('[name="rpScreen"]').checked).toBe(true);
@@ -215,7 +241,7 @@ test('RP source controls, missing usage, swipes and chat switching keep original
     h.events.get('MESSAGE_SWIPED')({ chatId: 'chat1' }); await tick();
     expect(h.root().hidden).toBe(true); await h.click(); expect(h.root().textContent).toContain('20 tok');
     await h.switchChat('chat2'); expect(h.root().hidden).toBe(true);
-    expect(h.win.document.querySelector('.lv-receipt-note').hidden).toBe(true);
+    expect(h.win.document.querySelector('.lv-receipt-note:not([hidden])')).toBeNull();
   } finally { await h.stop(); }
 });
 
@@ -263,12 +289,12 @@ for (const compiled of [false, true]) {
     const companion = () => h.win.document.querySelector('.lv-turn-companion');
     try {
       await h.click();
-      expect(companion().parentElement).toBe(h.win.document.body);
+      expect(companion().parentElement).toBe(h.card.querySelector('[data-lv-receipt]'));
       expect(companion().textContent).toContain('꺼짐');
       h.root().querySelector('[name="preset"]').value = 'gpt-5.5';
       await h.click('[data-act="load-preset"]'); await h.click('[data-act="save"]');
       expect(h.root().querySelector('.tr-total').textContent).toContain('USD 0.0110');
-      await h.click('.lv-usage-open');
+      await h.openHub();
       expect(field('rows').textContent).toContain('1회'); expect(field('rows').textContent).toContain('1,200 tok');
       expect(field('summary').textContent).toContain('USD 0.0110'); expect(field('summary').textContent).toContain('14.30');
       field('price').value = '0.5'; await h.click('[data-hub="save-turn"]');
@@ -294,11 +320,62 @@ for (const compiled of [false, true]) {
       await h.click('[data-act="save"]');
       expect(field('summary').textContent).toContain('CNY 0.0110'); expect(field('summary').textContent).toContain('USD 0.0104');
       expect(field('summary').textContent).toContain('1.98');
-      await h.switchChat('chat2'); expect(companion().hidden).toBe(true);
+      await h.switchChat('chat2'); expect(h.win.document.querySelector('.lv-turn-companion:not([hidden])')).toBeNull();
       field('scope').value = 'chat'; field('scope').dispatchEvent(new h.win.Event('change'));
       expect(field('rows').textContent).toContain('없습니다');
       expect(h.net).toHaveLength(0);
     } finally { await h.stop(); }
     expect(h.win.document.querySelector('.lv-usage-panel')).toBeNull();
+  });
+}
+
+for (const compiled of [false, true]) {
+  for (const width of [360, 390, 1280]) {
+    test(`drawer hub never floats over input: ${compiled ? 'dist' : 'source'} width ${width}`, async () => {
+      const h = await harness({ compiled, width });
+      const own = () => [...h.win.document.querySelectorAll('[class*="lv-"]')];
+      const noFloatingUI = () => {
+        for (const node of own()) expect(['fixed', 'absolute', 'sticky']).not.toContain(h.win.getComputedStyle(node).position);
+      };
+      try {
+        expect(h.win.document.querySelector('.lv-usage-open')).toBeNull();
+        expect(h.drawerRoot.hidden).toBe(true);
+        expect(own().filter(node => !node.closest('[hidden]') && h.win.getComputedStyle(node).position === 'fixed')).toHaveLength(0);
+        noFloatingUI();
+        const panel = h.drawerRoot.querySelector('.lv-usage-panel');
+        expect(panel).toBeTruthy(); expect(panel.parentElement).toBe(h.drawerRoot);
+        expect(panel.textContent).toContain('확장 호출'); expect(panel.textContent).toContain('턴당 가격');
+        expect(h.entries().tabOptions).toMatchObject({ id: 'token-receipt', title: '토큰 영수증', shortName: '영수증' });
+        expect(h.entries().tabOptions.keywords).toContain('receipt'); expect(h.entries().tabOptions.keywords).toContain('영수증');
+        expect(h.entries().actionOptions.id).toBe('token-receipt-open');
+        await h.activateTab(); expect(h.drawerRoot.hidden).toBe(false);
+        h.drawerRoot.hidden = true;
+        await h.openHub(); expect(h.drawerRoot.hidden).toBe(false);
+        noFloatingUI(); h.drawerRoot.hidden = true;
+        await h.click();
+        const companion = h.win.document.querySelector('.lv-turn-companion');
+        expect(companion.hidden).toBe(false);
+        expect(companion.parentElement).toBe(h.card.querySelector('[data-lv-receipt]'));
+        expect(h.inputBar.contains(companion)).toBe(false);
+        noFloatingUI();
+        await h.click('.lv-turn-companion button'); expect(h.drawerRoot.hidden).toBe(false);
+        await h.click('[data-act="close"]'); expect(companion.hidden).toBe(true);
+        h.drawerRoot.hidden = true;
+        h.input.focus(); h.input.value = '입력 가능'; expect(h.win.document.activeElement).toBe(h.input);
+        noFloatingUI();
+      } finally { await h.stop(); }
+      expect(h.entries()).toMatchObject({ tabDestroyed: true, actionDestroyed: true, listeners: 0 });
+      expect(h.win.document.querySelector('.lv-usage-panel')).toBeNull();
+    });
+  }
+  test(`missing placement APIs never create a floating fallback: ${compiled ? 'dist' : 'source'}`, async () => {
+    const h = await harness({ compiled, missingUI: true });
+    try {
+      expect(h.win.document.querySelector('.lv-usage-panel')).toBeNull();
+      expect(h.win.document.querySelector('.lv-usage-open')).toBeNull();
+      await h.click(); expect(h.root().hidden).toBe(false);
+      await h.click('.lv-turn-companion button');
+      expect(h.win.document.querySelector('.lv-usage-panel')).toBeNull();
+    } finally { await h.stop(); }
   });
 }

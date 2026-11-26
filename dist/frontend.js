@@ -690,6 +690,67 @@ var receipt_default = `function createTokenCostReceiptPresetDefinitions(){
 })(marinara);
 `;
 
+// src/entries.js
+var ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 7h6M9 11h6M9 15h3"/></svg>';
+function addEntries(ctx, panel, refresh) {
+  const handles = [], offs = [];
+  let tab, stopped = false;
+  const open = () => {
+    if (stopped)
+      return;
+    try {
+      tab?.activate?.();
+      refresh();
+    } catch {}
+  };
+  try {
+    if (typeof ctx.ui?.registerDrawerTab === "function") {
+      tab = ctx.ui.registerDrawerTab({
+        id: "token-receipt",
+        title: "토큰 영수증",
+        shortName: "영수증",
+        headerTitle: "토큰 영수증",
+        description: "확장 호출 사용량과 턴당 가격",
+        keywords: ["토큰", "영수증", "확장 호출", "턴당 가격", "token", "receipt", "usage", "cost", "price"],
+        iconSvg: ICON
+      });
+      handles.push(tab);
+      tab.root.replaceChildren(panel);
+      if (typeof tab.onActivate === "function")
+        offs.push(tab.onActivate(() => {
+          if (!stopped)
+            refresh();
+        }));
+    }
+  } catch {}
+  try {
+    if (typeof tab?.activate === "function" && typeof ctx.ui?.registerInputBarAction === "function") {
+      const action = ctx.ui.registerInputBarAction({ id: "token-receipt-open", label: "토큰 영수증", iconSvg: ICON });
+      handles.push(action);
+      if (typeof action.onClick === "function")
+        offs.push(action.onClick(open));
+    }
+  } catch {}
+  return {
+    open,
+    dispose() {
+      if (stopped)
+        return;
+      stopped = true;
+      for (const off of offs) {
+        try {
+          off?.();
+        } catch {}
+      }
+      for (const handle of handles.reverse()) {
+        try {
+          handle?.destroy?.();
+        } catch {}
+      }
+    }
+  };
+}
+
 // src/storage.js
 var sequence = 0;
 function uid(cryptoObject = globalThis.crypto) {
@@ -946,27 +1007,22 @@ function aggregateReports(reports, engine, turns, { chatId, from = -Infinity, to
 }
 
 // src/hub-ui.js
-function mountHub(ctx, win, currentChat) {
+function mountHub(ctx, win, currentChat, selectedElement = () => null) {
   const doc = win.document, link = storageLink(ctx, 15000, "token-receipt-hub");
-  let data, engine, current, open = false, stopped = false, busy = false, loadVersion = 0;
+  let data, engine, current, stopped = false, busy = false, loadVersion = 0;
   const style = doc.createElement("style");
   style.textContent = `.lv-receipt-extras{font:12px/1.5 system-ui;color:var(--foreground,#eee);box-sizing:border-box}
-.lv-usage-open{position:fixed;bottom:12px;left:12px;z-index:9998;border:1px solid #777;border-radius:8px;padding:8px;background:var(--background,#222);cursor:pointer}
-.lv-usage-panel{position:fixed;right:12px;top:12px;z-index:10000;width:430px;max-width:calc(100vw - 24px);max-height:70vh;overflow:auto;padding:12px;border:1px solid #777;border-radius:10px;background:var(--background,#222);box-shadow:0 4px 18px #0005}
+.lv-usage-panel{position:static;width:100%;min-width:0;max-width:100%;padding:12px;overflow-wrap:anywhere}
+.lv-usage-panel table{table-layout:fixed}
 .lv-usage-panel[hidden],.lv-turn-companion[hidden]{display:none}.lv-usage-panel h3{margin:0 0 8px}.lv-usage-panel label{display:block;margin:6px 0}.lv-usage-panel input:not([type=checkbox]),.lv-usage-panel select,.lv-usage-panel textarea{box-sizing:border-box;width:100%;padding:5px;color:inherit;background:var(--secondary,#333);border:1px solid #777;border-radius:4px}.lv-usage-panel button,.lv-turn-companion button{cursor:pointer;color:inherit;background:var(--secondary,#333);border:1px solid #777;border-radius:5px;padding:5px}.lv-usage-panel table{width:100%;border-collapse:collapse}.lv-usage-panel td,.lv-usage-panel th{border-bottom:1px solid #7775;text-align:left;padding:5px;overflow-wrap:anywhere}.lv-usage-panel small{display:block;opacity:.8}
-.lv-turn-companion{position:fixed;z-index:9999;max-width:calc(100vw - 24px);max-height:25vh;overflow:auto;box-sizing:border-box;padding:8px;border:1px solid #777;border-radius:8px;background:var(--background,#222)}
+.lv-turn-companion{position:static;max-width:100%;min-width:0;overflow-wrap:anywhere;padding:4px 0}.lv-turn-companion button{font-size:11px}
 `;
-  const button = doc.createElement("button");
-  button.className = "lv-receipt-extras lv-usage-open";
-  button.textContent = "확장 호출 · 턴당 가격";
-  button.setAttribute("aria-expanded", "false");
-  button.setAttribute("aria-controls", "lv-usage-panel");
   const panel = doc.createElement("section");
   panel.id = "lv-usage-panel";
   panel.className = "lv-receipt-extras lv-usage-panel";
-  panel.hidden = true;
+  panel.hidden = false;
   panel.setAttribute("aria-label", "확장 호출 및 턴당 가격");
-  panel.innerHTML = `<h3>확장 호출</h3><button data-hub="close">닫기</button> <button data-hub="refresh">새로고침</button>
+  panel.innerHTML = `<h3>확장 호출</h3><button data-hub="refresh">새로고침</button>
     <p data-hub="status" role="status"></p><small>허용된 확장이 보고한 사용량의 예상액입니다. 보존된 기록만 집계합니다.</small>
     <label>채팅 범위<select data-hub="scope"><option value="chat">현재 채팅</option><option value="all">전체 채팅 (미지정 포함)</option></select></label>
     <label>시작일<input data-hub="from" type="date"></label><label>종료일<input data-hub="to" type="date"></label>
@@ -991,7 +1047,6 @@ function mountHub(ctx, win, currentChat) {
   edit.textContent = "턴당 가격 설정";
   companion.append(messageCost, edit);
   doc.head.append(style);
-  doc.body.append(button, panel, companion);
   const el = (key) => panel.querySelector(`[data-hub="${key}"]`);
   const text = (tag, value) => {
     const node = doc.createElement(tag);
@@ -1096,44 +1151,31 @@ function mountHub(ctx, win, currentChat) {
       }
     }
   }
-  function show() {
-    open = true;
-    panel.hidden = false;
-    button.setAttribute("aria-expanded", "true");
-    request();
-  }
-  function hide() {
-    open = false;
-    panel.hidden = true;
-    button.setAttribute("aria-expanded", "false");
-    button.focus();
-  }
-  button.onclick = () => open ? hide() : show();
   edit.onclick = () => {
-    show();
+    entries.open();
     if (current) {
       el("model").value = current.key;
       fillTurn();
     }
   };
-  el("close").onclick = hide;
-  el("refresh").onclick = () => void request();
+  el("refresh").onclick = () => {
+    if (!busy)
+      request();
+  };
   for (const name of ["scope", "from", "to"])
     el(name).onchange = render;
   el("model").onchange = fillTurn;
   el("save-turn").onclick = () => void request("turn", { key: el("model").value, price: el("price").value, only: el("only").checked });
   el("save-allowlist").onclick = () => void request("allowlist", el("allowlist").value.split(/[\s,]+/).filter(Boolean));
   el("save-retention").onclick = () => void request("retention", { maxReports: Number(el("maxReports").value), days: Number(el("days").value) });
-  const keydown = (e) => {
-    if (e.key === "Escape" && open)
-      hide();
-  };
-  doc.addEventListener("keydown", keydown);
   function sync() {
     if (stopped)
       return;
     const root = doc.getElementById("mari-token-receipt");
-    const visible = !!(current && engine && data && root && !root.hidden && root.querySelector(".tr-title"));
+    const anchor = selectedElement();
+    const visible = !!(current && engine && data && root && !root.hidden && root.querySelector(".tr-title") && anchor?.isConnected);
+    if (visible && companion.parentElement !== anchor.parentElement)
+      anchor.parentElement.append(companion);
     if (companion.hidden === visible)
       companion.hidden = !visible;
     if (!visible)
@@ -1142,13 +1184,11 @@ function mountHub(ctx, win, currentChat) {
     const value = q.enabled ? `턴당 ${engine.money(q.turnCost, current.currency)}${q.only ? " · 토큰 요금 제외" : " + 토큰 요금"} · 적용 합계 ${amount(q.total, current.currency)} (원작 턴 합계는 토큰 요금)` : "턴당 가격: 꺼짐 · 원작 토큰 요금 적용";
     if (messageCost.textContent !== value)
       messageCost.textContent = value;
-    const rect = root.getBoundingClientRect();
-    const left = rect.left >= 340 ? rect.left - 328 : 12;
-    const top = rect.left >= 340 ? Math.max(12, rect.top) : 12;
-    for (const [key, value] of Object.entries({ left: `${left}px`, top: `${top}px`, width: "316px" }))
-      if (companion.style[key] !== value)
-        companion.style[key] = value;
   }
+  const entries = addEntries(ctx, panel, () => {
+    if (!busy && !stopped)
+      request();
+  });
   return {
     pricing(value) {
       engine = value;
@@ -1156,25 +1196,20 @@ function mountHub(ctx, win, currentChat) {
     },
     rendered(g, cost) {
       current = { ...cost, key: modelKey(g) };
-      if (data && engine) {
-        if (open)
-          render();
-        else {
-          options();
-          sync();
-        }
-      }
+      if (data && engine)
+        render();
     },
     sync,
     chatChanged() {
-      if (open)
-        render();
+      render();
+    },
+    attachStatus(node) {
+      panel.prepend(node);
     },
     dispose() {
       stopped = true;
+      entries.dispose();
       link.dispose();
-      doc.removeEventListener("keydown", keydown);
-      button.remove();
       panel.remove();
       companion.remove();
       style.remove();
@@ -1326,7 +1361,7 @@ function mount(ctx, original, win = window) {
   const storage = storageLink(ctx);
   const fetchBase = win.fetch.bind(win);
   const source = messageSource(ctx, fetchBase);
-  const hub = mountHub(ctx, win, source.chat);
+  const hub = mountHub(ctx, win, source.chat, () => selectedElement);
   const disposers = [() => hub.dispose()];
   const wrappers = new Map;
   const requests = new Set;
@@ -1342,19 +1377,18 @@ function mount(ctx, original, win = window) {
 .lv-receipt-bridge button{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:5px;border:0;border-radius:7px;background:transparent;color:inherit;cursor:pointer}
 .lv-receipt-bridge button:hover{background:#8882}.lv-receipt-bridge button:focus-visible{outline:2px solid currentColor}
 .lv-receipt-usage{opacity:.65;overflow-wrap:anywhere}.lv-receipt-time{opacity:.65}
-.lv-receipt-note{position:fixed;z-index:9999;box-sizing:border-box;max-width:calc(100vw - 24px);padding:8px 10px;border:1px solid #b8954b;border-radius:8px;background:#252116;color:#ffe4a2;font:11px/1.4 system-ui;overflow-wrap:anywhere;pointer-events:none}
-.lv-receipt-note[hidden]{display:none}.lv-receipt-status{position:fixed;z-index:9999;right:12px;bottom:12px;max-width:calc(100vw - 24px);padding:12px;background:#252525;color:#fff;border:1px solid #888;border-radius:8px;font:12px/1.5 system-ui}
+.lv-receipt-note{position:static;box-sizing:border-box;max-width:100%;padding:8px 10px;border:1px solid #b8954b;border-radius:8px;background:#252116;color:#ffe4a2;font:11px/1.4 system-ui;overflow-wrap:anywhere;pointer-events:none}
+.lv-receipt-note[hidden]{display:none}.lv-receipt-status{position:static;max-width:100%;padding:12px;background:#252525;color:#fff;border:1px solid #888;border-radius:8px;font:12px/1.5 system-ui}
 `;
   doc.head.append(style);
   const note = doc.createElement("aside");
   note.className = "lv-receipt-note";
   note.hidden = true;
   note.setAttribute("role", "note");
-  doc.body.append(note);
   const status = doc.createElement("div");
   status.className = "lv-receipt-status";
   status.hidden = true;
-  doc.body.append(status);
+  hub.attachStatus(status);
   const close = () => {
     selectionVersion++;
     doc.getElementById(ROOT)?.querySelector('[data-act="close"]')?.click();
@@ -1374,14 +1408,8 @@ function mount(ctx, original, win = window) {
     const text = notes.join(" · ");
     if (note.textContent !== text)
       note.textContent = text;
-    const rect = root.getBoundingClientRect();
-    const width = Math.min(rect.width || 360, win.innerWidth - 24);
-    const left = Math.min(Math.max(12, rect.left), Math.max(12, win.innerWidth - width - 12));
-    const top = rect.top >= note.offsetHeight + 16 ? rect.top - note.offsetHeight - 8 : rect.bottom + 8;
-    for (const [key, value] of Object.entries({ width: `${width}px`, left: `${left}px`, top: `${top}px` })) {
-      if (note.style[key] !== value)
-        note.style[key] = value;
-    }
+    if (note.parentElement !== selectedElement.parentElement)
+      selectedElement.parentElement.append(note);
   }
   function indexFor(card) {
     const segment = [...card.querySelectorAll("span")].find((el) => /^#\d+$/.test(el.textContent.trim()));

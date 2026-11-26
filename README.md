@@ -2,11 +2,11 @@
 
 Private personal Lumiverse/Spindle port of [minikkeuen/Marinara-token-cost-receipt](https://github.com/minikkeuen/Marinara-token-cost-receipt), original **3.1.0**, commit `6208dccbed669b417e4160675d486a02645895c8`.
 
-Port version: **3.1.0-lv.2-v1**. Minimum Lumiverse: **1.2.5**.
+Port version: **3.1.0-lv.2-v2**. Minimum Lumiverse: **1.2.5**.
 
 The original receipt, help, source settings, model prices, 42 presets, exchange rates and pricing rules run from the preserved original source. The receipt icon appears in each assistant message footer. Minimal display uses the RP settings; bubble display uses the conversation setting. The backend stores per-user settings and cooperative extension usage reports; the frontend adapts saved usage and runs the original UI. No new model requests are made.
 
-Google-native and Vertex Gemini-native connections in Lumiverse 1.2.5 lose cache and thinking counters. As approved for this port, cache-read deduction is disabled for these receipts, and positive `total − prompt − completion` is treated as estimated thinking. Cache read/write token and cost cells show `미확인` using the existing native-usage flag. A separate note beside the receipt explains the unknown cache counts and estimated thinking. Compatible transports with measured zero cache tokens still show `0 tok`. OpenAI-compatible transports retain raw cache/reasoning fields and do not add reasoning to completion a second time. Vertex Anthropic and OpenAI modes are distinguished from native Gemini.
+Google-native and Vertex Gemini-native connections in Lumiverse 1.2.5 lose cache and thinking counters. As approved for this port, cache-read deduction is disabled for these receipts, and positive `total − prompt − completion` is treated as estimated thinking. Cache read/write token and cost cells show `미확인` using the existing native-usage flag. A separate note in the selected message footer explains the unknown cache counts and estimated thinking. Compatible transports with measured zero cache tokens still show `0 tok`. OpenAI-compatible transports retain raw cache/reasoning fields and do not add reasoning to completion a second time. Vertex Anthropic and OpenAI modes are distinguished from native Gemini.
 
 The price-settings TTL note points to Lumiverse’s Anthropic connection settings, where enabling prompt caching reveals the 5-minute/1-hour selector. The receipt selector controls pricing only. Source evidence is recorded in the parity table.
 
@@ -40,10 +40,10 @@ Live installation, real swipe/virtualization behavior, settings across host rest
 
 ## 우리 기능: 확장 호출 · 턴당 가격
 
-화면의 **「확장 호출 · 턴당 가격」** 버튼으로 원작 영수증 밖의 별도 패널을 엽니다.
+확장 서랍의 **「토큰 영수증」** 탭(짧은 이름 「영수증」) 또는 입력창 메뉴의 **「토큰 영수증」** 항목으로 엽니다. 허브는 서랍 탭 내부에 표시됩니다. 3.1.0-lv.2-v2에서는 입력창을 가리던 상시 고정 버튼을 제거했습니다. 서랍·메뉴 API가 없는 환경에서도 떠 있는 대체 버튼을 만들지 않습니다.
 
 - **확장 호출:** 현재 채팅 또는 전체 채팅과 시작일·종료일을 선택하면 확장/기능별 호출 수·토큰·예상 비용을 볼 수 있습니다. 새 보고는 열기/새로고침으로 읽습니다. 저장된 모델 단가를 우선 사용하고 없으면 원작 프리셋과 계산 함수를 재사용합니다. native Gemini 캐시는 「미확인」이며 읽기 차감을 하지 않습니다.
-- **턴당 가격:** 메시지 영수증 옆의 설정 버튼 또는 패널의 모델 선택기에서 입력합니다. 빈칸은 끔, 숫자 0은 유효한 값입니다. 기본은 토큰 비용에 턴당 가격을 더하며, **「토큰 요금 대신 턴당만」**을 켜면 턴당 가격만 적용합니다. 메시지와 확장 호출에 공통 적용합니다. 원작 「턴 합계」는 토큰 비용 그대로이고 형제 영역에 **턴당·적용 합계**를 표시합니다.
+- **턴당 가격:** 영수증이 열린 메시지 하단의 작은 설정 링크 또는 서랍의 모델 선택기에서 입력합니다. 빈칸은 끔, 숫자 0은 유효한 값입니다. 기본은 토큰 비용에 턴당 가격을 더하며, **「토큰 요금 대신 턴당만」**을 켜면 턴당 가격만 적용합니다. 메시지와 확장 호출에 공통 적용합니다. 원작 「턴 합계」는 토큰 비용 그대로이고 메시지 하단의 형제 영역에 **턴당·적용 합계**를 표시합니다. 이 영역과 캐시 안내는 영수증이 열린 동안만 일반 문서 흐름으로 표시하며 화면에 고정하지 않습니다. 오류 안내도 서랍 내부에 표시합니다.
 - **통화:** 원작의 모델 통화와 저장 환율을 사용합니다. 통화가 다르면 별도로 합산합니다. 설정 변경은 보존된 보고를 현재 설정으로 다시 계산하므로 확정 청구 내역은 아닙니다.
 - **보존:** 사용자별 최근 2,000개 / 90일이 기본이며 설정에서 바꿀 수 있습니다. 보존을 줄이면 오래된 보고가 삭제됩니다. 지출이나 생성 횟수 제한이 아니며, 합계에는 보존된 보고만 포함됩니다.
 

@@ -12,7 +12,7 @@ export function mount(ctx, original, win = window) {
   const storage = storageLink(ctx);
   const fetchBase = win.fetch.bind(win);
   const source = messageSource(ctx, fetchBase);
-  const hub = mountHub(ctx, win, source.chat);
+  const hub = mountHub(ctx, win, source.chat, () => selectedElement);
   const disposers = [() => hub.dispose()];
   const wrappers = new Map();
   const requests = new Set();
@@ -29,13 +29,13 @@ export function mount(ctx, original, win = window) {
 .lv-receipt-bridge button{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:5px;border:0;border-radius:7px;background:transparent;color:inherit;cursor:pointer}
 .lv-receipt-bridge button:hover{background:#8882}.lv-receipt-bridge button:focus-visible{outline:2px solid currentColor}
 .lv-receipt-usage{opacity:.65;overflow-wrap:anywhere}.lv-receipt-time{opacity:.65}
-.lv-receipt-note{position:fixed;z-index:9999;box-sizing:border-box;max-width:calc(100vw - 24px);padding:8px 10px;border:1px solid #b8954b;border-radius:8px;background:#252116;color:#ffe4a2;font:11px/1.4 system-ui;overflow-wrap:anywhere;pointer-events:none}
-.lv-receipt-note[hidden]{display:none}.lv-receipt-status{position:fixed;z-index:9999;right:12px;bottom:12px;max-width:calc(100vw - 24px);padding:12px;background:#252525;color:#fff;border:1px solid #888;border-radius:8px;font:12px/1.5 system-ui}
+.lv-receipt-note{position:static;box-sizing:border-box;max-width:100%;padding:8px 10px;border:1px solid #b8954b;border-radius:8px;background:#252116;color:#ffe4a2;font:11px/1.4 system-ui;overflow-wrap:anywhere;pointer-events:none}
+.lv-receipt-note[hidden]{display:none}.lv-receipt-status{position:static;max-width:100%;padding:12px;background:#252525;color:#fff;border:1px solid #888;border-radius:8px;font:12px/1.5 system-ui}
 `;
   doc.head.append(style);
   const note = doc.createElement('aside'); note.className = 'lv-receipt-note'; note.hidden = true;
-  note.setAttribute('role', 'note'); doc.body.append(note);
-  const status = doc.createElement('div'); status.className = 'lv-receipt-status'; status.hidden = true; doc.body.append(status);
+  note.setAttribute('role', 'note');
+  const status = doc.createElement('div'); status.className = 'lv-receipt-status'; status.hidden = true; hub.attachStatus(status);
 
   const close = () => {
     selectionVersion++;
@@ -51,15 +51,9 @@ export function mount(ctx, original, win = window) {
     if (!visible) return;
     const text = notes.join(' · ');
     if (note.textContent !== text) note.textContent = text;
-    const rect = root.getBoundingClientRect();
-    const width = Math.min(rect.width || 360, win.innerWidth - 24);
-    const left = Math.min(Math.max(12, rect.left), Math.max(12, win.innerWidth - width - 12));
-    const top = rect.top >= note.offsetHeight + 16 ? rect.top - note.offsetHeight - 8 : rect.bottom + 8;
-    // Compare before writes: our observer also sees style attribute mutations.
-    for (const [key, value] of Object.entries({ width: `${width}px`, left: `${left}px`, top: `${top}px` })) {
-      if (note.style[key] !== value) note.style[key] = value;
-    }
+    if (note.parentElement !== selectedElement.parentElement) selectedElement.parentElement.append(note);
   }
+
   function indexFor(card) {
     const segment = [...card.querySelectorAll('span')].find(el => /^#\d+$/.test(el.textContent.trim()));
     return segment ? Number(segment.textContent.trim().slice(1)) : undefined;

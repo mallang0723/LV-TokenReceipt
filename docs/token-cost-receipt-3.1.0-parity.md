@@ -1,4 +1,4 @@
-# Token Cost Receipt 3.1.0 → Lumiverse 3.1.0-lv.2-v1 동등성 표
+# Token Cost Receipt 3.1.0 → Lumiverse 3.1.0-lv.2-v2 동등성 표
 
 ## 없음 / 대역 (먼저 보고)
 
@@ -6,7 +6,7 @@
 
 | 원작 의존성 / 차이 | 상태 | 구현한 대역 |
 |---|---|---|
-| Google·Vertex Gemini native의 캐시 읽기/쓰기·thinking | **대역 — 사용자 승인** | `src/usage.js`: 캐시 읽기/쓰기 0으로 원작에 전달하여 input 차감하지 않음. `total_tokens - prompt_tokens - completion_tokens`가 양수이면 thinking으로 추정, 원작의 출력 합산 경로 재사용. 0 이하·누락·비수치는 추가 합산 안 함. 영수증 **바깥**의 형제 `aside`에 「Gemini 직접 연결: 캐시 토큰 미확인」과 추정 근거 표시. 기존 `geminiDirectApi` 플래그로 영수증 캐시 읽기/쓰기의 토큰·금액 셀을 모두 「미확인」으로 표시. 저장된 프로필·계산식은 유지하고, OpenRouter 등 호환 API의 실제 0은 `0 tok`와 0 금액 유지. |
+| Google·Vertex Gemini native의 캐시 읽기/쓰기·thinking | **대역 — 사용자 승인** | `src/usage.js`: 캐시 읽기/쓰기 0으로 원작에 전달하여 input 차감하지 않음. `total_tokens - prompt_tokens - completion_tokens`가 양수이면 thinking으로 추정, 원작의 출력 합산 경로 재사용. 0 이하·누락·비수치는 추가 합산 안 함. 선택한 메시지 하단의 형제 `aside` (팝업이 열릴 때만 일반 흐름으로 표시)에 「Gemini 직접 연결: 캐시 토큰 미확인」과 추정 근거 표시. 기존 `geminiDirectApi` 플래그로 영수증 캐시 읽기/쓰기의 토큰·금액 셀을 모두 「미확인」으로 표시. 저장된 프로필·계산식은 유지하고, OpenRouter 등 호환 API의 실제 0은 `0 tok`와 0 금액 유지. |
 | Vertex 프로토콜 | **대역** | 1.2.5 모델 경로의 publisher 판정에 맞춰 Gemini / Anthropic / OpenAI 방식 분리. native는 원작 Google 공급자, Anthropic 방식은 원작 Anthropic 공급자로 정규화하여 원작 장문 분기 사용. Vertex 원래 경로와 방식은 외부 안내에 표시. 현재 연결 프로필로 과거 메시지 공급자를 추측하지 않음. |
 | 호환 API usage | **대역** | OpenRouter·NanoGPT·custom·Vertex OpenAI는 `usage.provider_raw.prompt_tokens_details.cached_tokens`, `completion_tokens_details.reasoning_tokens`, `cache_read_input_tokens`, `cache_creation_input_tokens` 등을 원작 필드로 전달. completion에 reasoning을 다시 더하지 않음. 원작 공급자 추론을 그대로 사용: RP 화면은 모델명으로 항상 추론하고, Peek은 provider가 누락·custom·unknown일 때만 추론. 따라서 해당 장문 요금과 공급자 표기도 원작과 동일. Peek의 명시적 openrouter는 원작대로 유지. |
 | Anthropic input | **대역** | Lumiverse 정규화 prompt는 read/write 포함. `provider_raw.input_tokens` 우선, 없으면 합계에서 read/write를 빼서 원작 `adjustment:none`이 기대하는 순수 input으로 변환. Vertex Anthropic도 동일. |
@@ -16,7 +16,7 @@
 | 스와이프·시각 | **대역** | 현재 swipe의 `usageBySwipe`/`generationMetricsBySwipe`가 있으면 그 슬롯 우선, light 응답은 투영된 `extra.usage`/`extra.generationMetrics` 사용. 새 swipe가 비어 있으면 이전 값을 물려주지 않음. 시간은 활성 `swipe_dates` → `send_date` → `created_at`. 원작 metadata 캐시는 revision 변경 시 폐기. RP 날짜 형식은 확장 footer에 표시, host 시간 DOM은 수정하지 않음. |
 | 저장소 | **대역** | Marinara storage 대신 backend `userStorage`의 `settings.json`. 원작 config schema 유지, 유저별 직렬 쓰기, RPC 응답은 요청 사용자·프런트 세션으로 제한. 원작 Marinara 서버 저장 설정을 자동 가져오는 기능은 원작에 없으며 이식판도 추가하지 않음. |
 | 조회 중 채팅 전환·늦은 응답 | **대역** | 원작 context 검사에 어댑터 선택 순번·chat 검사 추가. 변경/삭제/스와이프 알림에서 관련 receipt 닫고 캐시 무효화. 오래된 메시지/환율 HTTP 15초 timeout 및 해제 시 abort. |
-| 시작/저장 실패 | **대역 추가** | 원작 화면 바깥 상태 알림. 설정 시작 조회 실패 시 빈 설정으로 덮어쓰지 않음. |
+| 시작/저장 실패 | **대역 추가** | 서랍 내부 상태 알림. 화면 고정 배치 없음. 설정 시작 조회 실패 시 빈 설정으로 덮어쓰지 않음. |
 | Spindle 배포 | **대역** | `spindle.json`, `dist/backend.js`, `dist/frontend.js`. backend=설정+협력형 사용량 수신, frontend=원작 전체 실행+호스트 어댑터+형제 패널. 추가 유료/변경 권한 API 사용 없음, permissions 빈 배열. |
 
 원작: [minikkeuen/Marinara-token-cost-receipt](https://github.com/minikkeuen/Marinara-token-cost-receipt) 3.1.0, 커밋 `6208dccbed669b417e4160675d486a02645895c8`. 개인용 비공개 포트. 초기의 중단 사유를 사용자가 위 Gemini 대역으로 해결하도록 승인했다. Git 초기화·커밋·push는 하지 않는다.
@@ -149,13 +149,22 @@
 | 협력형 확장 호출 mailbox | **우리 기능** | `src/usage-hub.js`, `src/extension-usage.js`: 호스트 확장 ID allowlist 검사 후 outbox read, 16 KiB 보고/4 KiB raw 검증, reportId 중복 방지 |
 | 사용자별 보고·보존 | **우리 기능** | `extension-usage/<userId>.json`, 기본 2,000개/90일, 양의 정수 설정. 사용자별 직렬 큐. userId는 생산자 신뢰값이며 호스트 인증 아님 |
 | 공유 허용 목록 | **우리 기능** | `usage-allowlist.json`, 기본 식별자 4개 모두 각 manifest에서 확인. 모든 사용자 공통 편집 설정. 상세 신뢰 경계는 hook 설계 문서 |
-| 확장 호출 집계 화면 | **우리 기능** | `src/hub-ui.js`, `src/hub-pricing.js`: 원작 밖 형제 패널. 채팅/기간/확장/기능, 호출·토큰·통화별 예상 비용·캐시 미확인 |
+| 확장 호출 집계 화면 | **우리 기능** | `src/hub-ui.js`, `src/hub-pricing.js`: 원작 밖 서랍 탭 내부 패널. 채팅/기간/확장/기능, 호출·토큰·통화별 예상 비용·캐시 미확인 |
 | 원작 가격 재사용 | **우리 기능** | 저장 프로필 우선, 없으면 원작 프리셋. compute·장문·DeepSeek 시각·통화·환율 함수 연결. 별도 가격표 없음 |
 | 생산자 복사 도우미 | **우리 기능** | `src/sdk/report-usage.js`: 결과+모델/공급자에서 보고 생성, 직렬화, reportId 응답 확인, absent/error no-throw, 대기 32개 제한, 자동 재시도 없음 |
 | 턴당 가격 | **우리 기능** | `src/turn-price.js`: 사용자·transport/model별 설정, 빈칸 끔 / 토큰+턴당 / 턴당만. 메시지와 확장 호출에 적용 |
-| 원작 영수증 형제 영역 | **우리 기능** | 원작 토큰 합계 보존. 별도 「턴당」「적용 합계」 및 설정 버튼. 원작 모델 단가·환율 변경 즉시 반영 |
+| 원작 영수증 형제 영역 | **우리 기능** | 원작 토큰 합계 보존. 선택 메시지 하단의 일반 흐름에 「턴당」「적용 합계」 및 서랍 열기 링크. 팝업이 닫히면 숨김. 원작 모델 단가·환율 변경 즉시 반영 |
 
 기본 허용 ID: `st_translator`, `anon_memory_lv`, `chronicle_lv`, `memory_autoinject_lv`. 자동 가로채기나 생산자 저장소 변경은 없다. 연동은 [hook 계약](extension-usage-hook-design.md)의 도우미 호출을 생산자가 추가해야 한다.
+
+## 우리 기능 — 3.1.0-lv.2-v2 입력창 가림 수정
+
+| 기능 | 상태 | 구현 / 검증 |
+|---|---|---|
+| 상시 고정 버튼 제거 | **우리 기능** | `.lv-usage-open` 생성·CSS 삭제. API가 없어도 floating fallback 없음 |
+| 서랍 탭 / 입력창 메뉴 | **우리 기능** | `src/entries.js`: `token-receipt`, 토큰 영수증 / 영수증, 한·영 검색어. 허브는 tab.root 내부에 렌더, 메뉴는 tab.activate() 호출 |
+| 비고정 안내 | **우리 기능** | 턴당 안내·링크 및 캐시 안내는 선택 메시지 footer의 일반 흐름. 팝업 열림/메시지 연결 시에만 표시. 오류는 서랍 내부 |
+| 호스트 호환·해제 | **우리 기능** | 1.2.5 및 1.3.0 `loader.ts` / `placement-helper.ts`의 registerDrawerTab, activate, onActivate, registerInputBarAction 계약 확인. 기능 탐지·예외 삼킴·구독 해제·handle destroy |
 
 ## 호스트 API 근거 (모두 `git show v1.2.5:<path>` 확인, checkout 안 함)
 
@@ -182,6 +191,9 @@
 
 ## 검증 / 제한
 
+- **3.1.0-lv.2-v2:** 전체 테스트 104개 통과 / 실패 0 / assertion 1,919개. source/dist × 360/390/1280에서 idle 고정 UI 부재, drawer root 내부 허브, 메뉴·탭·형제 링크, 팝업 닫기 후 숨김, 입력창 포커스, unload 정리를 검증. API 부재·등록/해제 예외도 검증했다. DOM 시험은 실기기 레이아웃 검증을 대신하지 않는다.
+- v2 `build`, `verify:original`, `verify:dist` 통과. vendor 23/23 동일·앵커 9개 유지. mailbox·허용 목록·중복 방지·턴당 산식 변경 없음.
+
 - **3.1.0-lv.2-v1 최종:** `bun run test` 94개 통과 / 실패 0 / assertion 1,479개. 기존 80개와 신규 14개를 포함한다. 허용 목록 거부·수정·재시작, 동시 중복, 크기/스키마/raw 제한, 사용자·세션·소유자 고정 저장소 격리, 보존, 손상 저장 실패, 생산자 부재/직렬화/nonce, 턴당 off/add/only/0, Gemini/Anthropic를 검증했다.
 - 신규 source/dist UI 통합: 원작 모델 단가·환율 재사용, 턴당 저장과 재계산, 현재/전체 채팅·기간 필터, Gemini 캐시 미확인, 통화별 집계, DOM 형제 관계·정리를 확인했다. 모의 fetch만 사용했다.
 - `bun run build`, `bun run verify:original`, `bun run verify:dist` 통과. vendor 23/23 바이트 동일, 원작 커밋 대조 23/23, 앵커 9개. 네트워크 사용 및 생산자 저장소 변경 없음. 실제 호스트 UI/생산자 연동은 실행하지 않았다.
@@ -192,7 +204,7 @@
 - 공급자 추론 회귀: source/dist 양쪽에서 custom·OpenRouter RP와 custom Peek의 300K 입력을 검증. GPT-5.5는 `openai` 표기, 입력 USD 3.000000 + 출력 200 tok USD 0.009000 = **USD 3.009000**, >272K 장문 요금 적용. Haiku 5.5·Gemini 3.1 Pro의 장문 요금과 추론 공급자 표기도 검증.
 - `bun run build` 및 `bun run verify:dist`: 추적 대상 dist 두 파일의 byte 재현 검사. JavaScript 소스만 사용하므로 tsc 대상 없음.
 - 비보안 문맥: `randomUUID` → `getRandomValues` → 시각/순번/난수 fallback. 테스트에 HTTP window와 UUID 부재 포함.
-- 폰: 원작 520px media query·safe-area·70vh 유지. 외부 안내는 viewport 폭 이내 및 영수증 위/아래 배치. 390×844 DOM 실행 시험은 실제 브라우저 레이아웃 시험을 대신하지 않는다.
+- 폰: 원작 520px media query·safe-area·70vh 유지. 외부 안내는 메시지 footer의 일반 흐름에 배치하여 입력창 위 고정 배치를 피함. 390×844 DOM 실행 시험은 실제 브라우저 레이아웃 시험을 대신하지 않는다.
 - **실호스트 필요:** 1.2.5 설치·활성화·재시작 후 설정 유지, 실제 usage/스와이프·가상화된 오래된 메시지, theme/폰 팝오버와 안내 위치, Tailscale HTTP 실제 브라우저, Frankfurter CORS/외부 접속. 호스트 프로세스/실제 채팅에는 접근하지 않았다.
 - 원작 README-KO의 수동 환율 설명과 달리, 실제 코드는 시작·단가 저장 시 만료된 환율도 갱신한다. 이 동작도 보존했다.
 - 가격 프리셋은 원작 값 그대로이며 가격을 새로 조사·수정하지 않았다.
