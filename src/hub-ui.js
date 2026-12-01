@@ -24,7 +24,7 @@ export function mountHub(ctx, win, currentChat, recentUsage = () => null) {
     <label>채팅 범위<select data-hub="scope"><option value="chat">현재 채팅</option><option value="all">전체 채팅 (미지정 포함)</option></select></label>
     <label>시작일<input data-hub="from" type="date"></label><label>종료일<input data-hub="to" type="date"></label>
     <div data-hub="summary"></div><div data-hub="rows"></div><details><summary>모델별 산정 근거</summary><div data-hub="basis"></div></details>
-    <h3>턴당 가격</h3><small>원작 단가 설정에서 저장한 통화를 따릅니다. 확장 호출에 저장 단가가 없으면 원작 프리셋을 사용합니다.</small>
+    <h3>턴당 가격</h3><small>원작 단가 설정에서 저장한 통화를 따릅니다. 저장 단가가 없으면 보고 시각의 공식 Standard 프리셋을 사용하며, 모델 단가가 없으면 미확인으로 표시합니다.</small>
     <label>모델<select data-hub="model"></select></label><p data-hub="currency"></p>
     <label>턴당 가격<input data-hub="price" type="number" min="0" step="any" placeholder="비워 두면 끔"></label>
     <label><input data-hub="only" type="checkbox"> 토큰 요금 대신 턴당만</label><button data-hub="save-turn">턴당 가격 저장</button><p data-hub="turn-error" role="alert" tabindex="-1" hidden></p>
@@ -45,7 +45,7 @@ export function mountHub(ctx, win, currentChat, recentUsage = () => null) {
   doc.head.append(style);
   const el = key => panel.querySelector(`[data-hub="${key}"]`);
   const text = (tag, value) => { const node = doc.createElement(tag); node.textContent = value; return node; };
-  const amount = (v, currency) => `${engine.money(v, currency)}${engine.supportsFx(currency) ? ` · ${engine.won(v, currency)}` : ''}`;
+  const amount = (v, currency) => v === null ? '단가 미확인' : `${engine.money(v, currency)}${engine.supportsFx(currency) ? ` · ${engine.won(v, currency)}` : ''}`;
   function status(value) { el('status').textContent = value; }
   function sharedAccess() {
     const editable = data?.canEditShared === true;
@@ -72,7 +72,7 @@ export function mountHub(ctx, win, currentChat, recentUsage = () => null) {
     const recent = recentUsage();
     if (recent) {
       const key = modelKey(recent);
-      const profile = engine.profileFor({ ...recent, provider: engine.inferProvider(recent.model) });
+      const profile = engine.profileFor(recent);
       models.set(key, { label: key, currency: engine.profileCurrency(profile) });
     }
     for (const profile of engine.profiles()) if (!models.has(profile.key)) {
@@ -114,11 +114,14 @@ export function mountHub(ctx, win, currentChat, recentUsage = () => null) {
       const row = doc.createElement('tr');
       row.append(text('td', `${group.extensionId} / ${group.feature}`),
         text('td', `${group.calls}회 · ${group.total.toLocaleString()} tok (입력 ${group.prompt.toLocaleString()} / 출력 ${group.completion.toLocaleString()})${group.cacheUnknown ? ' · 캐시 미확인' : ''}`),
-        text('td', `${amount(group.cost, group.currency)} · 턴당 ${engine.money(group.turnCost, group.currency)}`));
-      table.append(row); totals.set(group.currency, (totals.get(group.currency) || 0) + group.cost);
+        text('td', `${group.unknownCalls ? (group.unknownCalls === group.calls ? '단가 미확인' : `확인된 소계 ${amount(group.cost, group.currency)}`) + ` · 미확인 ${group.unknownCalls}회` : amount(group.cost, group.currency)} · 턴당 ${engine.money(group.turnCost, group.currency)}`));
+      table.append(row);
+      const sum = totals.get(group.currency) || { cost: 0, calls: 0, unknownCalls: 0 };
+      sum.cost += group.cost; sum.calls += group.calls; sum.unknownCalls += group.unknownCalls;
+      totals.set(group.currency, sum);
     }
     el('rows').replaceChildren(groups.length ? table : text('p', '선택한 범위에 보고된 확장 호출이 없습니다.'));
-    el('summary').replaceChildren(...[...totals].map(([currency, cost]) => text('p', `범위 합계: ${amount(cost, currency)}`)));
+    el('summary').replaceChildren(...[...totals].map(([currency, sum]) => text('p', sum.unknownCalls ? `${currency} · ${sum.unknownCalls === sum.calls ? '단가 미확인' : `확인된 소계: ${amount(sum.cost, currency)}`} · 미확인 ${sum.unknownCalls}회` : `범위 합계: ${amount(sum.cost, currency)}`)));
     const basis = new Map();
     for (const report of data.reports) {
       const q = quoteReport(report, engine, data.turns);

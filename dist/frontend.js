@@ -1,18 +1,21 @@
 // original:receipt
 var receipt_default = `function createTokenCostReceiptPresetDefinitions(){
-  // Standard text-token rates per 1M tokens, verified 2026-11-14.
+  // Standard text-token rates per 1M tokens, updated 2026-12-01 (see source notes and dated estimates).
   // Sources and unsupported charges: PRICING-SOURCES.md.
   const PRESET_GROUPS = [
     { label:'OpenAI', items:[
-      {id:'gpt-6-astra',modelId:'gpt-6-astra',label:'GPT-6 Astra',input:10,read:1,write:12.5,output:50,adjustment:'subtract-both',currency:'USD'},
-      {id:'gpt-6.1-terra',label:'GPT-6.1 Terra',input:1,read:.05,write:1.25,output:5,adjustment:'subtract-both',currency:'USD'},
-      {id:'gpt-6.1-sol',label:'GPT-6.1 Sol',input:2,read:.1,write:2.5,output:10,adjustment:'subtract-both',currency:'USD'},
-      {id:'gpt-6-sol',modelId:'gpt-6-sol',label:'GPT-6 Sol',input:2,read:.2,write:2.5,output:10,adjustment:'subtract-both',currency:'USD'},
-      {id:'gpt-6-luna',label:'GPT-6 Luna',input:.1,read:.01,write:.125,output:.5,adjustment:'subtract-both',currency:'USD'},
-      {id:'gpt-5.6-terra',label:'GPT-5.6 Terra',input:2,read:.2,write:2.5,output:12,adjustment:'subtract-both',currency:'USD'},
-      // Official promotion is guaranteed at least through this date, not a fixed end date.
-      {id:'gpt-5.6-sol',label:'GPT-5.6 Sol (프로모션: 최소 2026-11-21까지)',input:4,read:.4,write:5,output:20,adjustment:'subtract-both',promotionGuaranteedThrough:'2026-11-21',currency:'USD'},
-      {id:'gpt-5.6-luna',label:'GPT-5.6 Luna',input:.2,read:.02,write:.25,output:1.2,adjustment:'subtract-both',currency:'USD'},
+      {id:'gpt-6.2-astra',label:'GPT-6.2 Astra',input:8,read:.4,write:10,write12h:20,output:40,adjustment:'subtract-both',currency:'USD'},
+      {id:'gpt-6.2-sol',label:'GPT-6.2 Sol',input:2,read:.1,write:2.5,write12h:5,output:10,adjustment:'subtract-both',currency:'USD'},
+      {id:'gpt-6-astra',modelId:'gpt-6-astra',label:'GPT-6 Astra',input:10,read:1,write:12.5,write12h:25,output:50,adjustment:'subtract-both',currency:'USD'},
+      {id:'gpt-6.1-terra',label:'GPT-6.1 Terra',input:1,read:.05,write:1.25,write12h:2.5,output:5,adjustment:'subtract-both',currency:'USD'},
+      {id:'gpt-6.1-sol',label:'GPT-6.1 Sol',input:2,read:.1,write:2.5,write12h:5,output:10,adjustment:'subtract-both',currency:'USD'},
+      {id:'gpt-6-sol',modelId:'gpt-6-sol',label:'GPT-6 Sol',input:2,read:.2,write:2.5,write12h:5,output:10,adjustment:'subtract-both',currency:'USD'},
+      {id:'gpt-6-luna',label:'GPT-6 Luna',input:.1,read:.01,write:.125,write12h:0.25,output:.5,adjustment:'subtract-both',currency:'USD'},
+      {id:'gpt-5.6-terra',label:'GPT-5.6 Terra',input:2,read:.2,write:2.5,write12h:5,output:12,adjustment:'subtract-both',currency:'USD'},
+      // Announcement dates only; UTC date boundaries are estimates. No confirmed post-promotion rate yet.
+      {id:'gpt-5.6-sol-original',modelIds:['gpt-5.6-sol','gpt-5.6'],label:'GPT-5.6 Sol (2026-08-21 이전)',input:5,read:.5,write:6.25,write12h:12.5,output:30,adjustment:'subtract-both',activeUntil:'2026-08-21',currency:'USD'},
+      {id:'gpt-5.6-sol',modelIds:['gpt-5.6-sol','gpt-5.6'],label:'GPT-5.6 Sol (2026-08-21–11-30 프로모션)',input:4,read:.4,write:5,write12h:10,output:20,adjustment:'subtract-both',activeFrom:'2026-08-21',activeUntil:'2026-12-01',currency:'USD'},
+      {id:'gpt-5.6-luna',label:'GPT-5.6 Luna',input:.2,read:.02,write:.25,write12h:0.5,output:1.2,adjustment:'subtract-both',currency:'USD'},
       {id:'gpt-5.5',label:'GPT-5.5',input:5,read:.5,write:0,output:30,adjustment:'subtract-read',currency:'USD'},
       {id:'gpt-5.4',label:'GPT-5.4',input:2.5,read:.25,write:0,output:15,adjustment:'subtract-read',currency:'USD'},
       {id:'gpt-5.4-mini',label:'GPT-5.4 mini',input:.75,read:.075,write:0,output:4.5,adjustment:'subtract-read',currency:'USD'},
@@ -24,7 +27,9 @@ var receipt_default = `function createTokenCostReceiptPresetDefinitions(){
       {id:'claude-fable-5',modelIds:['claude-fable-5','claude-mythos-5'],label:'Claude Fable / Mythos 5',input:10,read:1,write:12.5,write1h:20,output:50,adjustment:'none',currency:'USD'},
       {id:'claude-opus-5-5',modelId:'claude-opus-5-5',label:'Claude Opus 5.5',input:4,read:.2,write:5,write1h:8,output:20,adjustment:'none',currency:'USD'},
       {id:'claude-opus-5',modelIds:['claude-opus-5','claude-opus-4-8','claude-opus-4-7','claude-opus-4-6','claude-opus-4-5'],label:'Claude Opus 5 / 4.5–4.8',input:5,read:.5,write:6.25,write1h:10,output:25,adjustment:'none',currency:'USD'},
-      {id:'claude-sonnet-5',modelIds:['claude-sonnet-5','claude-sonnet-5-5'],label:'Claude Sonnet 5 / 5.5',input:2,read:.2,write:2.5,write1h:4,output:10,adjustment:'none',currency:'USD'},
+      {id:'claude-sonnet-5',label:'Claude Sonnet 5',input:2,read:.2,write:2.5,write1h:4,output:10,adjustment:'none',currency:'USD'},
+      {id:'claude-sonnet-5-5-original',modelIds:['claude-sonnet-5-5'],label:'Claude Sonnet 5.5 (2026-10-07 이전)',input:2,read:.2,write:2.5,write1h:4,output:10,adjustment:'none',activeUntil:'2026-10-07',currency:'USD'},
+      {id:'claude-sonnet-5-5',label:'Claude Sonnet 5.5 (2026-10-07부터)',input:2,read:.1,write:2.5,write1h:4,output:10,adjustment:'none',activeFrom:'2026-10-07',currency:'USD'},
       {id:'claude-sonnet-4-6',modelIds:['claude-sonnet-4-6','claude-sonnet-4-5'],label:'Claude Sonnet 4.5 / 4.6',input:3,read:.3,write:3.75,write1h:6,output:15,adjustment:'none',currency:'USD'},
       {id:'claude-haiku-5-5',label:'Claude Haiku 5.5',input:.1,read:.01,write:.125,write1h:.2,output:.5,adjustment:'none',currency:'USD'},
       {id:'claude-haiku-4-5',label:'Claude Haiku 4.5',input:1,read:.1,write:1.25,write1h:2,output:5,adjustment:'none',currency:'USD'},
@@ -34,6 +39,7 @@ var receipt_default = `function createTokenCostReceiptPresetDefinitions(){
       // Gemini 4 Argon introductory rate through 2026-11-30, standard rate from 2026-12-01 (output includes thinking).
       {id:'gemini-4-carbon-argon',modelIds:['gemini-4-carbon','gemini-4-argon'],label:'Gemini 4 Carbon / Argon (2026-11-30까지)',input:2,read:.1,write:0,output:10,adjustment:'subtract-read',activeUntil:'2026-12-01',currency:'USD'},
       {id:'gemini-4-carbon-argon-standard',modelIds:['gemini-4-carbon','gemini-4-argon'],label:'Gemini 4 Carbon / Argon (2026-12-01부터)',input:4,read:.2,write:0,output:20,adjustment:'subtract-read',activeFrom:'2026-12-01',currency:'USD'},
+      {id:'gemini-4-neon',label:'Gemini 4 Neon',input:3,read:.15,write:0,output:15,adjustment:'subtract-read',currency:'USD'},
       {id:'gemini-4-hydrogen',label:'Gemini 4 Hydrogen',input:1.5,read:.075,write:0,output:7.5,adjustment:'subtract-read',currency:'USD'},
       {id:'gemini-3.8-flash',modelIds:['gemini-3.8-flash','gemini-3.7-flash','gemini-3.6-flash'],label:'Gemini 3.6 / 3.7 / 3.8 Flash (2026-12-31까지)',input:.75,read:.075,write:0,output:3.75,adjustment:'subtract-read',activeUntil:'2027-01-01',currency:'USD'},
       {id:'gemini-3.8-flash-standard',modelIds:['gemini-3.8-flash','gemini-3.7-flash','gemini-3.6-flash'],label:'Gemini 3.6 / 3.7 / 3.8 Flash (2027-01-01부터)',input:1.5,read:.15,write:0,output:7.5,adjustment:'subtract-read',activeFrom:'2027-01-01',currency:'USD'},
@@ -78,6 +84,237 @@ var receipt_default = `function createTokenCostReceiptPresetDefinitions(){
   // Retired V4 Flash aliases switched to V4.1 Flash rates at this official instant.
   const DEEPSEEK_V41_FLASH_START = Date.parse('2026-09-10T04:00:00Z');
   return { PRESET_GROUPS, PRESETS, DEEPSEEK_V4_RATES, DEEPSEEK_V4_LEGACY_RATES, DEEPSEEK_V4_TIER_START, DEEPSEEK_WEEKEND_RULE_START, DEEPSEEK_V41_FLASH_START };
+}
+
+// Token Cost Receipt's standalone estimate functions. No DOM, storage, network or Engine/Shell dependency.
+function createTokenCostReceiptCalculator(defs){
+  const { PRESETS, DEEPSEEK_V4_RATES, DEEPSEEK_V4_LEGACY_RATES, DEEPSEEK_V4_TIER_START, DEEPSEEK_WEEKEND_RULE_START, DEEPSEEK_V41_FLASH_START }=defs;
+  const num=v=>Number.isFinite(Number(v))?Number(v):0;
+  function inferProvider(model){
+    const value=String(model||'').toLowerCase();
+    if(value.startsWith('claude-')||value.startsWith('anthropic/')) return 'anthropic';
+    if(value.startsWith('gemini-')||value.startsWith('google/')) return 'google';
+    if(value.startsWith('deepseek-')||value.startsWith('deepseek/')) return 'deepseek';
+    if(value.startsWith('glm-')||value.startsWith('zhipu/')) return 'zhipu';
+    if(value.startsWith('kimi-')||value.startsWith('moonshot/')) return 'moonshot';
+    if(/^(?:gpt-|o\\d|chatgpt-)/.test(value)||value.startsWith('openai/')) return 'openai';
+    return 'unknown';
+  }
+  const hasReasoningCount=g=>typeof g?.tokensReasoning==='number'&&Number.isFinite(g.tokensReasoning)&&g.tokensReasoning>=0;
+  const geminiModel=model=>canonicalModel(model);
+  const validCount=v=>Number.isSafeInteger(v)&&v>=0;
+  function normalizeUsage(g){
+    if(!g||typeof g.model!=='string'||!g.model.trim()||!validCount(g.tokensPrompt)||!validCount(g.tokensCompletion)) return null;
+    if([g.tokensCachedPrompt,g.tokensCacheWritePrompt].some(v=>v!=null&&!validCount(v))) return null;
+    const generationProvider=typeof g.provider==='string'&&g.provider?g.provider:'unknown';
+    return {...g,provider:generationProvider,generationProvider,
+      geminiDirectApi:generationProvider==='google'&&geminiModel(g.model).startsWith('gemini-'),
+      tokensCachedPrompt:validCount(g.tokensCachedPrompt)?g.tokensCachedPrompt:0,
+      tokensCacheWritePrompt:validCount(g.tokensCacheWritePrompt)?g.tokensCacheWritePrompt:0};
+  }
+  function canonicalModel(model){
+    return String(model||'').trim().toLowerCase().replace(/^~?(?:openai|anthropic|google|deepseek|z-ai|zhipu|moonshot)\\//,'').replace(/^models\\/(?=gemini-)/,'');
+  }
+  // Normalize known processing aliases for the official model's reference price only.
+  function pricingModel(model){return canonicalModel(model).replace(/-(?:flex|batch|fast|priority|deferred(?:-\\d+s)?)(?=$)/i,'');}
+  function directProvider(g){
+    if(g.providerInferred) return false;
+    const expected=inferProvider(canonicalModel(g.model));
+    const actual=g.generationProvider||g.provider;
+    return expected!=='unknown'&&(actual===expected||(expected==='zhipu'&&actual==='zai'));
+  }
+  function standardTier(g){
+    return (!g.serviceTier||['auto','default','standard'].includes(g.serviceTier))&&
+      !/(?:^|[-_/])(?:flex|deferred|batch|fast|priority)(?:[-_/]|$)/i.test(g.model||'');
+  }
+  // A dated preset is a model family, not a fixed price snapshot.
+  function presetMatchesModel(p,g){
+    if(!p) return false;
+    const at=p.activeFrom?Date.parse(p.activeFrom):p.activeUntil?Date.parse(p.activeUntil)-1:Date.now();
+    return currentPreset({...g,messageTimestamp:at})?.id===p.id;
+  }
+  function presetCacheTtl(p,ttl){
+    return p.write12h!=null?(ttl==='12h'?'12h':'30m'):p.write1h!=null?(ttl==='1h'?'1h':'5m'):ttl;
+  }
+  function presetWrite(p,ttl){
+    return ttl==='12h'&&p.write12h!=null?p.write12h:ttl==='1h'&&p.write1h!=null?p.write1h:p.write;
+  }
+  function matchesPresetSnapshot(rate,p,at){
+    if(!rate||!p) return false;
+    const effective=effectivePreset(p,at);
+    const ttl=presetCacheTtl(effective,rate.cacheTtl);
+    return ['input','read','write','output'].every(k=>typeof rate[k]==='number'&&Number.isFinite(rate[k])&&rate[k]===(k==='write'?presetWrite(effective,ttl):effective[k]))&&
+      typeof rate.currency==='string'&&rate.currency.toUpperCase()===String(effective.currency||'USD').toUpperCase()&&rate.adjustment===effective.adjustment;
+  }
+  function followsPreset(rate,g){
+    if(rate.pricingMode==='fixed') return false;
+    if(rate.pricingMode==='preset') return true;
+    // Old profiles lack provenance. Interpret only complete exact dated-preset snapshots as automatic.
+    return PRESETS.some(p=>(p.activeFrom||p.activeUntil)&&presetMatchesModel(p,g)&&matchesPresetSnapshot(rate,p));
+  }
+  function automaticProfile(cfg,g,key,ttl,profileConflict=false){
+    const preset=currentPreset(g);
+    if(preset){
+      const at=g.messageTimestamp??Date.now();
+      const dynamic=preset.dynamicPricing?deepSeekPricingAt(pricingModel(g.model),at):null;
+      const p=dynamic?{...preset,...dynamic}:preset;
+      const cacheTtl=presetCacheTtl(p,ttl);
+      return {...cfg,...p,key,cacheTtl,write:presetWrite(p,cacheTtl),
+        priceSource:'preset',referencePricing:!directProvider(g)||!standardTier(g),profileConflict};
+    }
+    return {...cfg,key,input:0,read:0,write:0,output:0,priceSource:'none',profileConflict};
+  }
+  function resolveProfile(cfg,g){
+    const key=\`\${g.provider||''}::\${g.model||''}\`;
+    const profiles=cfg.profiles||{};
+    const saved=Object.prototype.hasOwnProperty.call(profiles,key)?profiles[key]:null;
+    const useSaved=(rate,priceSource,profileKey)=>followsPreset(rate,g)
+      ?automaticProfile(cfg,g,key,rate.cacheTtl??cfg.cacheTtl)
+      :{...cfg,...rate,key,priceSource,...(profileKey?{profileKey}:{})};
+    if(saved&&typeof saved==='object') return useSaved(saved,'saved');
+    const model=canonicalModel(g.model);
+    const matches=Object.entries(profiles).flatMap(([profileKey,rate])=>{
+      const split=profileKey.indexOf('::');
+      if(!model||split<0||!rate||typeof rate!=='object'||canonicalModel(profileKey.slice(split+2))!==model) return [];
+      return [{profileKey,provider:profileKey.slice(0,split),raw:profileKey.slice(split+2),rate}];
+    });
+    const signature=({rate})=>JSON.stringify([followsPreset(rate,g)?'preset':'fixed',...['input','read','write','output'].map(k=>num(rate[k]??cfg[k]))].concat(
+      String(rate.currency??cfg.currency??'USD').toUpperCase(),rate.adjustment??cfg.adjustment??'none',rate.cacheTtl??cfg.cacheTtl??'5m'));
+    const unique=entries=>entries.length&&entries.every(entry=>signature(entry)===signature(entries[0]))?entries[0]:null;
+    const use=(entry,priceSource)=>useSaved(entry.rate,priceSource,entry.profileKey);
+    const same=matches.filter(entry=>entry.provider===(g.provider||''));
+    let profileConflict=false;
+    if(same.length){
+      const entry=unique(same);
+      if(entry) return use(entry,'saved');
+      profileConflict=true;
+    }else{
+      // Before v3.2.0 RP stored the provider inferred from the model name.
+      const unknown=g.providerInferred||!g.provider||g.provider==='unknown';
+      const legacy=matches.filter(entry=>unknown||entry.provider==='unknown'||entry.provider===''||
+        entry.provider===inferProvider(entry.raw)||entry.provider===inferProvider(model));
+      if(legacy.length){
+        // Do not silently pick between conflicting legacy rates.
+        const entry=unique(matches)&&unique(legacy);
+        if(entry) return use(entry,'saved-legacy');
+        profileConflict=true;
+      }
+    }
+    if(!profileConflict&&[cfg.input,cfg.read,cfg.write,cfg.output].some(v=>num(v)>0)) return {...cfg,key,priceSource:'legacy'};
+    // The model's official Standard rate is the default regardless of route or requested tier.
+    return automaticProfile(cfg,g,key,cfg.cacheTtl,profileConflict);
+  }
+  function deepSeekModelId(value){
+    const model=pricingModel(value);
+    if(/^deepseek-flash(?:-|$)/.test(model)) return 'deepseek-v4.1-flash';
+    if(/^deepseek-v4[.-]1-flash(?:-|$)/.test(model)||/^deepseek-v4\\.1-flash(?:-|$)/.test(model)) return 'deepseek-v4.1-flash';
+    if(/^deepseek-v4-flash(?:-|$)/.test(model)) return 'deepseek-v4-flash';
+    if(/^deepseek-v4-pro(?:-|$)/.test(model)) return 'deepseek-v4-pro';
+    return null;
+  }
+  function isDeepSeekWeekendBeijing(timestamp){
+    const beijing=new Date(Number(timestamp)+8*60*60*1000);
+    const day=beijing.getUTCDay();
+    return day===0||day===6;
+  }
+  // 2027 State Council holiday schedule; no inferred future dates or retroactive start date.
+  function isDeepSeekHolidayBeijing(timestamp){
+    const date=new Date(timestamp+8*60*60*1000).toISOString().slice(0,10);
+    return [['2027-01-01','2027-01-03'],['2027-02-05','2027-02-13'],['2027-04-03','2027-04-05'],['2027-05-01','2027-05-05'],['2027-06-09','2027-06-09'],['2027-09-15','2027-09-15'],['2027-10-01','2027-10-07']].some(([start,end])=>date>=start&&date<=end);
+  }
+  function deepSeekPricingAt(modelOrId,now=Date.now()){
+    let id=DEEPSEEK_V4_RATES[modelOrId]?modelOrId:deepSeekModelId(modelOrId);
+    if(!id) return null;
+    const timestamp=Number(now);
+    if(!Number.isFinite(timestamp)) return null;
+    if(id==='deepseek-v4-flash'&&timestamp>=DEEPSEEK_V41_FLASH_START) id='deepseek-v4.1-flash';
+    if(id!=='deepseek-v4.1-flash'&&timestamp<DEEPSEEK_V4_TIER_START){
+      return {id,period:'legacy',historical:true,weekend:false,...DEEPSEEK_V4_LEGACY_RATES[id]};
+    }
+    if(isDeepSeekHolidayBeijing(timestamp)){
+      return {id,period:'off-peak',historical:false,weekend:isDeepSeekWeekendBeijing(timestamp),holiday:true,...DEEPSEEK_V4_RATES[id].offPeak};
+    }
+    if(timestamp>=DEEPSEEK_WEEKEND_RULE_START&&isDeepSeekWeekendBeijing(timestamp)){
+      return {id,period:'off-peak',historical:false,weekend:true,...DEEPSEEK_V4_RATES[id].offPeak};
+    }
+    const hour=new Date(timestamp).getUTCHours();
+    const peak=(hour>=1&&hour<4)||(hour>=6&&hour<10);
+    return {id,period:peak?'peak':'off-peak',historical:false,weekend:false,...DEEPSEEK_V4_RATES[id][peak?'peak':'offPeak']};
+  }
+  function deepSeekPricingForUsage(g){
+    const id=deepSeekModelId(g.model);
+    if(!id) return null;
+    if(g.messageTimestamp!=null&&Number.isFinite(Number(g.messageTimestamp))) return deepSeekPricingAt(id,Number(g.messageTimestamp));
+    return null;
+  }
+  function effectivePreset(p,now=Date.now()){
+    if(!p?.dynamicPricing) return p;
+    const dynamic=deepSeekPricingAt(p.id,now);
+    return dynamic?{...p,...dynamic}:p;
+  }
+  function presetIsActive(p,now=Date.now()){
+    return (!p.activeFrom||now>=Date.parse(p.activeFrom))&&(!p.activeUntil||now<Date.parse(p.activeUntil));
+  }
+  function currentPreset(g){
+    const model=pricingModel(g.model);
+    const at=g.messageTimestamp!=null&&Number.isFinite(Number(g.messageTimestamp))?Number(g.messageTimestamp):Date.now();
+    const candidates=PRESETS.flatMap(p=>(p.modelIds||[p.modelId||p.id]).map(modelId=>({p,modelId})));
+    const exact=candidates.find(({p,modelId})=>model===modelId&&presetIsActive(p,at));
+    if(exact) return exact.p;
+    // This newly listed model must not fall through to the pre-existing GPT-6 Astra fallback.
+    // Match named model families and dated aliases before broad legacy fallbacks.
+    if(/^gpt-5\\.6(?:-sol(?:-|$)|-\\d|$)/.test(model)) return PRESETS.find(p=>p.modelIds?.includes('gpt-5.6-sol')&&presetIsActive(p,at))||null;
+    if(/^gpt-6-sol(?:-|$)/.test(model)) return PRESETS.find(p=>p.id==='gpt-6-sol')||null;
+    if(/^gpt-6-luna(?:-|$)/.test(model)) return PRESETS.find(p=>p.id==='gpt-6-luna')||null;
+    if(/^gpt-6(?:\\.0)?(?:-astra)?(?:-|$)/.test(model)) return PRESETS.find(p=>p.id==='gpt-6-astra')||null;
+    if(/^claude-sonnet-5-5(?:-|$)/.test(model)) return PRESETS.find(p=>(p.modelIds||[p.id]).includes('claude-sonnet-5-5')&&presetIsActive(p,at))||null;
+    if(/^gemini-3\\.1-pro(?:-|$)/.test(model)) return PRESETS.find(p=>p.id==='gemini-3.1-pro-preview')||null;
+    return candidates.sort((a,b)=>b.modelId.length-a.modelId.length).find(({p,modelId})=>{
+      if(!presetIsActive(p,at)||!model.startsWith(\`\${modelId}-\`)) return false;
+      if(p.id==='gpt-5.4'&&/^gpt-5\\.4-(?:mini|nano|pro)(?:-|$)/.test(model)) return false;
+      if(p.id==='gpt-5.5'&&/^gpt-5\\.5-pro(?:-|$)/.test(model)) return false;
+      return true;
+    })?.p||null;
+  }
+  function tierFor(g,raw){
+    const provider=String(g.provider||'').toLowerCase(), model=canonicalModel(g.model);
+    if(g.providerInferred||!standardTier(g)||Number(g.requestCount)>1) return null;
+    if(typeof g.tokensLastRequestInput==='number'&&Number.isFinite(g.tokensLastRequestInput)&&g.tokensLastRequestInput>=0) raw=g.tokensLastRequestInput;
+    else if(provider==='anthropic') raw+=num(g.tokensCachedPrompt)+num(g.tokensCacheWritePrompt);
+    if(provider==='google'&&/^gemini-3\\.1-pro(?:-preview)?(?:-|$)/.test(model)&&raw>200000){
+      return {threshold:200000,input:2,read:2,write:1,output:1.5};
+    }
+    const gpt6=/^(?:gpt-6(?:\\.0)?(?:-(?:astra|sol|luna))?|gpt-6\\.1-(?:sol|terra)|gpt-6\\.2-(?:astra|sol))(?:-|$)/.test(model);
+    if(provider==='openai'&&gpt6&&raw>272000){
+      return {threshold:272000,input:2,read:2,write:2,output:1.5};
+    }
+    if(provider==='anthropic'&&/^claude-haiku-5-5(?:-|$)/.test(model)&&raw>100000){
+      return {threshold:100000,input:5,read:5,write:5,output:5};
+    }
+    const gpt54=/^gpt-5\\.4(?:-\\d|$)/.test(model);
+    const gpt55=/^gpt-5\\.5(?:-\\d|$)/.test(model);
+    const gpt56=/^gpt-5\\.6(?:$|-\\d|-(?:sol(?:-pro)?|terra|luna)(?:-|$))/.test(model);
+    if(provider==='openai'&&(gpt54||gpt55||gpt56)&&raw>272000){
+      return {threshold:272000,input:2,read:2,write:gpt56?2:1,output:1.5};
+    }
+    return null;
+  }
+  function compute(g,p){
+    const raw=num(g.tokensPrompt), read=num(g.tokensCachedPrompt), write=num(g.tokensCacheWritePrompt);
+    const out=num(g.tokensCompletion)+(g.geminiDirectApi===true&&hasReasoningCount(g)?g.tokensReasoning:0);
+    const auto=p.priceSource==='preset';
+    const deepSeekPricing=p.dynamicPricing&&(auto||(!p.priceSource&&directProvider(g)&&standardTier(g)))?deepSeekPricingForUsage(g):null;
+    const effective=deepSeekPricing?{...p,...deepSeekPricing,adjustment:'subtract-read'}:p;
+    let ordinary=raw;
+    if(effective.adjustment==='subtract-read') ordinary=Math.max(0,raw-read);
+    if(effective.adjustment==='subtract-both') ordinary=Math.max(0,raw-read-write);
+    const tierUsage=auto?{...g,model:pricingModel(g.model),provider:inferProvider(pricingModel(g.model)),providerInferred:false,serviceTier:null}:g;
+    const tier=tierFor(tierUsage,raw), factor=tier||{input:1,read:1,write:1,output:1};
+    const rates={input:num(effective.input)*factor.input,read:num(effective.read)*factor.read,write:num(effective.write)*factor.write,output:num(effective.output)*factor.output};
+    const parts={input:ordinary*rates.input/1e6,read:read*rates.read/1e6,write:write*rates.write/1e6,output:out*rates.output/1e6};
+    return {raw,ordinary,read,write,out,rates,tier,deepSeekPricing,parts,total:Object.values(parts).reduce((a,b)=>a+b,0)};
+  }
+  return { normalizeUsage,canonicalModel,directProvider,standardTier,resolveProfile,presetMatchesModel,matchesPresetSnapshot,deepSeekModelId,deepSeekPricingAt,deepSeekPricingForUsage,effectivePreset,presetIsActive,currentPreset,tierFor,compute };
 }
 
 ((marinara) => {
@@ -150,10 +387,11 @@ var receipt_default = `function createTokenCostReceiptPresetDefinitions(){
   if (!root) return;
   root.innerHTML = \`<div class="tr-head"><span>메시지 영수증</span><button type="button" class="tr-icon-btn" data-act="help" title="사용법" aria-label="사용법" aria-pressed="false">?</button><button type="button" class="tr-icon-btn" data-act="settings" title="조회 방식 설정" aria-label="조회 방식 설정" aria-pressed="false">⚙</button><button type="button" class="tr-icon-btn" data-act="close" title="닫기" aria-label="닫기">×</button></div><div class="tr-body"><div class="tr-muted">메시지의 영수증 아이콘을 눌러 주세요.</div></div>\`;
   const body = root.querySelector('.tr-body');
-  const defaults = { currency:'USD', input:0, read:0, write:0, output:0, adjustment:'none', cacheTtl:'5m', profiles:{}, fx:null, sources:{rpScreen:true,rpPeekFallback:false,conversationPeek:true} };
+  const defaults = { currency:'USD', input:0, read:0, write:0, output:0, adjustment:'none', cacheTtl:'5m', profiles:{}, fx:null, sources:{metadata:true,rpScreen:true,rpPeekFallback:false,conversationPeek:true} };
   const CHAT_MESSAGES_TTL = 15 * 1000;
   const FX_TTL = 6 * 60 * 60 * 1000;
   const { PRESET_GROUPS, PRESETS, DEEPSEEK_V4_RATES, DEEPSEEK_V4_LEGACY_RATES, DEEPSEEK_V4_TIER_START, DEEPSEEK_WEEKEND_RULE_START, DEEPSEEK_V41_FLASH_START } = createTokenCostReceiptPresetDefinitions();
+  const { normalizeUsage,canonicalModel,directProvider,standardTier,resolveProfile,presetMatchesModel,matchesPresetSnapshot,deepSeekModelId,deepSeekPricingAt,deepSeekPricingForUsage,effectivePreset,presetIsActive,currentPreset,tierFor,compute }=createTokenCostReceiptCalculator({ PRESETS, DEEPSEEK_V4_RATES, DEEPSEEK_V4_LEGACY_RATES, DEEPSEEK_V4_TIER_START, DEEPSEEK_WEEKEND_RULE_START, DEEPSEEK_V41_FLASH_START });
   let cfg = { ...defaults }, lastReceipt = null, anchorButton = null, activeRequest = null, panelView = 'receipt';
   const chatMessageCaches = new Map();
   let receiptContext = null;
@@ -209,19 +447,11 @@ var receipt_default = `function createTokenCostReceiptPresetDefinitions(){
   function currentChatId(){
     return marinara.receipt.currentChatId();
   }
-  function inferProvider(model){
-    const value=String(model||'').toLowerCase();
-    if(value.startsWith('claude-')||value.startsWith('anthropic/')) return 'anthropic';
-    if(value.startsWith('gemini-')||value.startsWith('google/')) return 'google';
-    if(value.startsWith('deepseek-')||value.startsWith('deepseek/')) return 'deepseek';
-    if(value.startsWith('glm-')||value.startsWith('zhipu/')) return 'zhipu';
-    if(value.startsWith('kimi-')||value.startsWith('moonshot/')) return 'moonshot';
-    if(/^(?:gpt-|o\\d|chatgpt-)/.test(value)||value.startsWith('openai/')) return 'openai';
-    return 'unknown';
-  }
   const parseTokenNumber = value => {
-    const digits=String(value??'').replace(/[^0-9.-]/g,'');
-    return digits&&Number.isFinite(Number(digits))?Number(digits):null;
+    const text=String(value??'').trim();
+    if(!/^\\d[\\d,.\\s]*$/.test(text)) return null;
+    const count=Number(text.replace(/[,.\\s]/g,''));
+    return Number.isSafeInteger(count)&&count>=0?count:null;
   };
   function parseAbsoluteTimestamp(value){
     if(value==null||value==='') return null;
@@ -241,7 +471,7 @@ var receipt_default = `function createTokenCostReceiptPresetDefinitions(){
     if(cache?.promise) return cache.promise;
     // Empty/missing metadata and failed attempts also observe the TTL.
     if(cache&&Date.now()-cache.loadedAt<CHAT_MESSAGES_TTL) return cache;
-    cache={chatId,loadedAt:0,byId:new Map(),promise:null};
+    cache={chatId,loadedAt:0,byId:new Map(),invalidated:new Set(),peeks:new Map(),promise:null};
     chatMessageCaches.set(chatId,cache);
     cache.promise=(async()=>{
       try{
@@ -256,9 +486,12 @@ var receipt_default = `function createTokenCostReceiptPresetDefinitions(){
             provider:generationInfo.provider,model:generationInfo.model,
             tokensPrompt:generationInfo.tokensPrompt,tokensCompletion:generationInfo.tokensCompletion,
             tokensCachedPrompt:generationInfo.tokensCachedPrompt,tokensReasoning:generationInfo.tokensReasoning,
+            tokensCacheWritePrompt:generationInfo.tokensCacheWritePrompt,
+            tokensLastRequestInput:generationInfo.tokensLastRequestInput,requestCount:generationInfo.requestCount,
+            serviceTier:generationInfo.serviceTier,
           }:null;
           if(timestamp==null&&!generation) continue;
-          cache.byId.set(String(message.id),{createdAt:timestamp==null?null:String(message.createdAt),timestamp,generation});
+          cache.byId.set(String(message.id),{createdAt:timestamp==null?null:String(message.createdAt),timestamp,generation,activeSwipeIndex:message.activeSwipeIndex});
         }
       }catch{
         // Retry on a later click after the TTL, never immediately for a missing ID.
@@ -296,165 +529,67 @@ var receipt_default = `function createTokenCostReceiptPresetDefinitions(){
   function applyCachedMetadataToDom(cache){
     if(!cache||currentChatId()!==cache.chatId) return;
     for(const message of document.querySelectorAll('[data-message-id]')){
-      const meta=cache.byId.get(String(message.getAttribute('data-message-id')||''));
+      const id=String(message.getAttribute('data-message-id')||'');
+      const meta=cache.invalidated?.has(id)?null:cache.byId.get(id);
       if(meta) applyCreatedAtToMessage(message,meta,cache.chatId);
     }
   }
-  async function createdAtForMessage(messageElement,context){
-    if(!(messageElement instanceof Element)) return null;
-    const cachedTimestamp=parseAbsoluteTimestamp(messageElement.dataset.tokenReceiptCreatedAt)??parseAbsoluteTimestamp(messageElement.dataset.tokenReceiptTimestamp);
-    if(cachedTimestamp!=null&&messageElement.dataset.tokenReceiptChatId===context.chatId
-      &&messageElement.dataset.tokenReceiptMessageId===context.messageId) return {createdAt:messageElement.dataset.tokenReceiptCreatedAt||new Date(cachedTimestamp).toISOString(),timestamp:cachedTimestamp};
-    const cache=await loadChatMessageMetadata(context.chatId);
-    if(!receiptContextIsCurrent(context)) return null;
-    applyCachedMetadataToDom(cache);
-    const meta=cache?.byId.get(String(context.messageId));
-    return meta?.timestamp!=null?meta:null;
+  function visibleSwipe(messageElement){
+    const input=messageElement.querySelector('.mari-message-swipes input');
+    const value=input?.value;
+    return typeof value==='string'&&/^\\d+$/.test(value)&&Number(value)>0?Number(value)-1:null;
   }
-  const hasReasoningCount=g=>typeof g?.tokensReasoning==='number'&&Number.isFinite(g.tokensReasoning)&&g.tokensReasoning>=0;
-  const geminiModel=model=>String(model||'').toLowerCase().replace(/^google\\//,'');
-  async function completeGeminiUsage(usage,source,context){
-    if(!geminiModel(usage.model).startsWith('gemini-')) return;
-    // Preserve the original provider before the existing model-name fallback.
-    if(source==='peek'&&usage.generationProvider&&usage.generationProvider!=='unknown'){
-      if(usage.generationProvider!=='google'||hasReasoningCount(usage)) return;
-    }
-    const cache=await loadChatMessageMetadata(context.chatId);
-    if(!receiptContextIsCurrent(context)) return;
-    const generation=cache?.byId.get(String(context.messageId))?.generation;
-    if(generation?.provider!=='google'||!hasReasoningCount(generation)
-      ||geminiModel(generation.model)!==geminiModel(usage.model)) return;
-    // Cached metadata must describe the displayed usage, not an earlier swipe/response.
-    if(generation.tokensCompletion!==usage.tokensCompletion||generation.tokensPrompt!==usage.tokensPrompt
-      ||num(generation.tokensCachedPrompt)!==num(usage.tokensCachedPrompt)) return;
-    usage.geminiDirectApi=true;
-    usage.tokensReasoning=generation.tokensReasoning;
+  function messageRevision(messageElement){
+    const screen=usageFromScreen(messageElement);
+    return JSON.stringify([visibleSwipe(messageElement),messageElement.getAttribute('aria-busy'),
+      screen?.model,screen?.tokensPrompt,screen?.tokensCompletion,screen?.tokensCachedPrompt,screen?.tokensCacheWritePrompt]);
+  }
+  function metadataFor(cache,context,screen){
+    if(!cache||cache.invalidated.has(context.messageId)) return null;
+    const meta=cache.byId.get(context.messageId);
+    if(!meta) return null;
+    const swipe=visibleSwipe(context.messageElement);
+    if(swipe!==null&&Number.isInteger(meta.activeSwipeIndex)&&swipe!==meta.activeSwipeIndex) return null;
+    const g=normalizeUsage(meta.generation);
+    // On RP, visible counters provide independent evidence that the selected response has not changed.
+    if(g&&screen&&(canonicalModel(g.model)!==canonicalModel(screen.model)||
+       g.tokensPrompt!==screen.tokensPrompt||g.tokensCompletion!==screen.tokensCompletion||
+       g.tokensCachedPrompt!==screen.tokensCachedPrompt||g.tokensCacheWritePrompt!==screen.tokensCacheWritePrompt)) return null;
+    return meta;
   }
   function receiptContextIsCurrent(context){
     return receiptContext===context&&!root.hidden&&anchorButton===context.button
       &&context.button.isConnected&&context.messageElement.isConnected
       &&context.messageElement.getAttribute('data-message-id')===context.messageId
-      &&currentChatId()===context.chatId;
+      &&currentChatId()===context.chatId&&messageRevision(context.messageElement)===context.revision;
   }
   function usageFromScreen(messageElement){
     const label=[...messageElement.querySelectorAll('[title]')]
       .map(element=>element.getAttribute('title')||'')
-      .find(value=>/\\d[\\d,.]*\\s*→\\s*(?:\\d[\\d,.]*|\\?)\\s*tok/i.test(value));
+      .find(value=>/\\d[\\d,.\\u00a0\\u202f ]*\\s*→\\s*(?:\\d[\\d,.\\u00a0\\u202f ]*|\\?)\\s*tok/i.test(value));
     if(!label) return null;
-    const tokenMatch=label.match(/([\\d,.]+)\\s*→\\s*([\\d,.]+|\\?)\\s*tok/i);
+    const tokenMatch=label.match(/(\\d[\\d,.\\u00a0\\u202f ]*)\\s*→\\s*(\\d[\\d,.\\u00a0\\u202f ]*|\\?)\\s*tok/i);
     const model=String(label.split('·')[0]||'').trim();
+    // Model-name display can be disabled independently of token display.
+    if(model.includes('→')||model===tokenMatch?.[0]) return null;
     const tokensPrompt=parseTokenNumber(tokenMatch?.[1]);
     const tokensCompletion=parseTokenNumber(tokenMatch?.[2]);
     if(!model||tokensPrompt==null||tokensCompletion==null) return null;
     return {
-      provider:inferProvider(model), model,
+      provider:'unknown', providerInferred:true, model,
       tokensPrompt, tokensCompletion,
-      tokensCachedPrompt:parseTokenNumber(label.match(/cache\\s+hit\\s+([\\d,.]+)/i)?.[1])||0,
-      tokensCacheWritePrompt:parseTokenNumber(label.match(/cache\\s+write\\s+([\\d,.]+)/i)?.[1])||0,
+      tokensCachedPrompt:parseTokenNumber(label.match(/cache\\s+hit\\s+(\\d[\\d,.\\u00a0\\u202f ]*)/i)?.[1])||0,
+      tokensCacheWritePrompt:parseTokenNumber(label.match(/cache\\s+write\\s+(\\d[\\d,.\\u00a0\\u202f ]*)/i)?.[1])||0,
     };
   }
-  function profileFor(g){
-    const key=\`\${g.provider||''}::\${g.model||''}\`;
-    const byModel=Object.entries(cfg.profiles||{}).find(([savedKey])=>savedKey.endsWith(\`::\${g.model||''}\`))?.[1];
-    return { key, ...cfg, ...(cfg.profiles[key]||byModel||{}) };
-  }
-  function deepSeekModelId(value){
-    const model=String(value||'').toLowerCase().replace(/^deepseek\\//,'');
-    if(/^deepseek-flash(?:-|$)/.test(model)) return 'deepseek-v4.1-flash';
-    if(/^deepseek-v4[.-]1-flash(?:-|$)/.test(model)||/^deepseek-v4\\.1-flash(?:-|$)/.test(model)) return 'deepseek-v4.1-flash';
-    if(/^deepseek-v4-flash(?:-|$)/.test(model)) return 'deepseek-v4-flash';
-    if(/^deepseek-v4-pro(?:-|$)/.test(model)) return 'deepseek-v4-pro';
-    return null;
-  }
-  function isDeepSeekWeekendBeijing(timestamp){
-    const beijing=new Date(Number(timestamp)+8*60*60*1000);
-    const day=beijing.getUTCDay();
-    return day===0||day===6;
-  }
-  function deepSeekPricingAt(modelOrId,now=Date.now()){
-    let id=DEEPSEEK_V4_RATES[modelOrId]?modelOrId:deepSeekModelId(modelOrId);
-    if(!id) return null;
-    const timestamp=Number(now);
-    if(!Number.isFinite(timestamp)) return null;
-    if(id==='deepseek-v4-flash'&&timestamp>=DEEPSEEK_V41_FLASH_START) id='deepseek-v4.1-flash';
-    if(id!=='deepseek-v4.1-flash'&&timestamp<DEEPSEEK_V4_TIER_START){
-      return {id,period:'legacy',historical:true,weekend:false,...DEEPSEEK_V4_LEGACY_RATES[id]};
-    }
-    if(timestamp>=DEEPSEEK_WEEKEND_RULE_START&&isDeepSeekWeekendBeijing(timestamp)){
-      return {id,period:'off-peak',historical:false,weekend:true,...DEEPSEEK_V4_RATES[id].offPeak};
-    }
-    const hour=new Date(timestamp).getUTCHours();
-    const peak=(hour>=1&&hour<4)||(hour>=6&&hour<10);
-    return {id,period:peak?'peak':'off-peak',historical:false,weekend:false,...DEEPSEEK_V4_RATES[id][peak?'peak':'offPeak']};
-  }
-  function deepSeekPricingForUsage(g){
-    const id=deepSeekModelId(g.model);
-    if(!id) return null;
-    if(Number.isFinite(Number(g.messageTimestamp))) return deepSeekPricingAt(id,Number(g.messageTimestamp));
-    return null;
-  }
-  function effectivePreset(p,now=Date.now()){
-    if(!p?.dynamicPricing) return p;
-    const dynamic=deepSeekPricingAt(p.id,now);
-    return dynamic?{...p,...dynamic}:p;
-  }
-  function presetIsActive(p,now=Date.now()){
-    return (!p.activeFrom||now>=Date.parse(p.activeFrom))&&(!p.activeUntil||now<Date.parse(p.activeUntil));
-  }
-  function currentPreset(g){
-    const model=String(g.model||'').toLowerCase().replace(/^(?:openai|anthropic|google)\\//,'');
-    const candidates=PRESETS.flatMap(p=>(p.modelIds||[p.modelId||p.id]).map(modelId=>({p,modelId})));
-    const exact=candidates.find(({p,modelId})=>model===modelId&&presetIsActive(p));
-    if(exact) return exact.p;
-    // This newly listed model must not fall through to the pre-existing GPT-6 Astra fallback.
-    if(/^gpt-6-luna(?:-|$)/.test(model)) return PRESETS.find(p=>p.id==='gpt-6-luna')||null;
-    if(/^gpt-6(?:\\.0)?(?:-astra)?(?:-|$)/.test(model)) return PRESETS.find(p=>p.id==='gpt-6-astra')||null;
-    if(/^gpt-5\\.6(?:-\\d|$)/.test(model)) return PRESETS.find(p=>p.id==='gpt-5.6-sol')||null;
-    if(/^gemini-3\\.1-pro(?:-|$)/.test(model)) return PRESETS.find(p=>p.id==='gemini-3.1-pro-preview')||null;
-    return candidates.sort((a,b)=>b.modelId.length-a.modelId.length).find(({p,modelId})=>{
-      if(!presetIsActive(p)||!model.startsWith(\`\${modelId}-\`)) return false;
-      if(p.id==='gpt-5.4'&&/^gpt-5\\.4-(?:mini|nano|pro)(?:-|$)/.test(model)) return false;
-      if(p.id==='gpt-5.5'&&/^gpt-5\\.5-pro(?:-|$)/.test(model)) return false;
-      return true;
-    })?.p||null;
-  }
-  function tierFor(g,raw){
-    const provider=String(g.provider||'').toLowerCase(), model=String(g.model||'').toLowerCase().replace(/^openai\\//,'');
-    if(provider==='google'&&/^gemini-3\\.1-pro(?:-preview)?(?:-|$)/.test(model)&&raw>200000){
-      return {threshold:200000,input:2,read:2,write:1,output:1.5};
-    }
-    const gpt6=/^(?:gpt-6(?:\\.0)?(?:-astra)?|gpt-6\\.1-(?:sol|terra))(?:-|$)/.test(model);
-    if(provider==='openai'&&gpt6&&raw>272000){
-      return {threshold:272000,input:2,read:2,write:2,output:1.5};
-    }
-    if(provider==='anthropic'&&/^claude-haiku-5-5(?:-|$)/.test(model)&&raw>100000){
-      return {threshold:100000,input:5,read:5,write:5,output:5};
-    }
-    const gpt54=/^gpt-5\\.4(?:-\\d|$)/.test(model);
-    const gpt55=/^gpt-5\\.5(?:-\\d|$)/.test(model);
-    const gpt56=/^gpt-5\\.6(?:$|-(?:sol(?:-pro)?|terra|luna)(?:-|$))/.test(model);
-    if(provider==='openai'&&(gpt54||gpt55||gpt56)&&raw>272000){
-      return {threshold:272000,input:2,read:2,write:gpt56?2:1,output:1.5};
-    }
-    return null;
-  }
-  function compute(g,p){
-    const raw=num(g.tokensPrompt), read=num(g.tokensCachedPrompt), write=num(g.tokensCacheWritePrompt);
-    const out=num(g.tokensCompletion)+(g.geminiDirectApi===true&&hasReasoningCount(g)?g.tokensReasoning:0);
-    const deepSeekPricing=deepSeekPricingForUsage(g);
-    const effective=deepSeekPricing?{...p,...deepSeekPricing,adjustment:'subtract-read'}:p;
-    let ordinary=raw;
-    if(effective.adjustment==='subtract-read') ordinary=Math.max(0,raw-read);
-    if(effective.adjustment==='subtract-both') ordinary=Math.max(0,raw-read-write);
-    const tier=tierFor(g,raw), factor=tier||{input:1,read:1,write:1,output:1};
-    const rates={input:num(effective.input)*factor.input,read:num(effective.read)*factor.read,write:num(effective.write)*factor.write,output:num(effective.output)*factor.output};
-    const parts={input:ordinary*rates.input/1e6,read:read*rates.read/1e6,write:write*rates.write/1e6,output:out*rates.output/1e6};
-    return {raw,ordinary,read,write,out,rates,tier,deepSeekPricing,parts,total:Object.values(parts).reduce((a,b)=>a+b,0)};
-  }
-  async function saveProfile(g){
+  function profileFor(g){ return resolveProfile(cfg,g); }
+  async function saveProfile(g,autoPreset){
     const key=\`\${g.provider||''}::\${g.model||''}\`; const q=n=>num(root.querySelector(\`[name=\${n}]\`).value);
     const currency=root.querySelector('[name=currency]').value.trim().toUpperCase()||'USD';
-    cfg.profiles={...(cfg.profiles||{}),[key]:{input:q('input'),read:q('read'),write:q('write'),output:q('output'),currency,adjustment:root.querySelector('[name=adjustment]').value,cacheTtl:root.querySelector('[name=cacheTtl]').value}};
+    const rate={input:q('input'),read:q('read'),write:q('write'),output:q('output'),currency,adjustment:root.querySelector('[name=adjustment]').value,cacheTtl:root.querySelector('[name=cacheTtl]').value};
+    const at=g.messageTimestamp??Date.now();
+    const pricingMode=presetMatchesModel(autoPreset,g)&&matchesPresetSnapshot(rate,autoPreset,at)?'preset':'fixed';
+    cfg.profiles={...(cfg.profiles||{}),[key]:{...rate,pricingMode}};
     await storage.patch({config:cfg});
     await updateFx(currency,false);
     if(lastReceipt) render(lastReceipt.message,lastReceipt.usage,lastReceipt.source);
@@ -474,70 +609,90 @@ var receipt_default = `function createTokenCostReceiptPresetDefinitions(){
   }
   function render(m,g,source){
     setPanelView('receipt');
-    const p=profileFor(g), currency=profileCurrency(p), fx=fxFor(currency), c=compute(g,p), configured=[p.input,p.read,p.write,p.output].some(x=>num(x)>0);
+    const p=profileFor(g), currency=profileCurrency(p), fx=fxFor(currency), c=compute(g,p), configured=p.priceSource!=='none';
+    const moneyOrUnknown=v=>configured?money(v,currency):'—';
     const suggested=currentPreset(g);
-    const presetOptions=PRESET_GROUPS.map(group=>\`<optgroup label="\${esc(group.label)}">\${group.items.filter(item=>presetIsActive(item)).map(item=>\`<option value="\${esc(item.id)}" \${suggested?.id===item.id?'selected':''}>\${esc(item.label)}\${suggested?.id===item.id?' (현재 모델)':''}</option>\`).join('')}</optgroup>\`).join('');
+    const presetOptions=PRESET_GROUPS.map(group=>\`<optgroup label="\${esc(group.label)}">\${group.items.filter(item=>presetIsActive(item)||item.id===suggested?.id).map(item=>\`<option value="\${esc(item.id)}" \${suggested?.id===item.id?'selected':''}>\${esc(item.label)}\${suggested?.id===item.id?' (현재 모델)':''}</option>\`).join('')}</optgroup>\`).join('');
     body.innerHTML=\`<div class="tr-title">\${esc(g.provider||'unknown')} · \${esc(g.model||'unknown model')}</div>
-      <div class="tr-row tr-usage"><span>일반 입력</span><span class="tr-tokens">\${c.ordinary.toLocaleString()} tok</span><b>\${money(c.parts.input,currency)}</b></div>
-      <div class="tr-row tr-usage"><span>캐시 읽기(hit)</span><span class="tr-tokens">\${g.geminiDirectApi===true?"미확인":c.read.toLocaleString()+" tok"}</span><b>\${g.geminiDirectApi===true?"미확인":money(c.parts.read,currency)}</b></div>
-      <div class="tr-row tr-usage"><span>캐시 쓰기(created)\${String(g.provider||'').toLowerCase()==='anthropic'||String(g.model||'').toLowerCase().includes('claude-')?\` · \${p.cacheTtl==='1h'?'1h':'5m'}\`:''}</span><span class="tr-tokens">\${g.geminiDirectApi===true?"미확인":c.write.toLocaleString()+" tok"}</span><b>\${g.geminiDirectApi===true?"미확인":money(c.parts.write,currency)}</b></div>
-      <div class="tr-row tr-usage"><span>출력 (추론 포함)</span><span class="tr-tokens">\${c.out.toLocaleString()} tok</span><b>\${money(c.parts.output,currency)}</b></div>
-      <div class="tr-row tr-total"><span>턴 합계</span><span>\${money(c.total,currency)}</span></div>
-      \${c.tier?\`<div class="tr-tier">장문 요금 적용: 입력 \${c.raw.toLocaleString()} &gt; \${c.tier.threshold.toLocaleString()}토큰</div>\`:''}
+      <div class="tr-row tr-usage"><span>일반 입력</span><span class="tr-tokens">\${c.ordinary.toLocaleString()} tok</span><b>\${moneyOrUnknown(c.parts.input)}</b></div>
+      <div class="tr-row tr-usage"><span>캐시 읽기(hit)</span><span class="tr-tokens">\${g.geminiDirectApi===true?"미확인":c.read.toLocaleString()+" tok"}</span><b>\${g.geminiDirectApi===true?"미확인":moneyOrUnknown(c.parts.read)}</b></div>
+      <div class="tr-row tr-usage"><span>캐시 쓰기(created)\${String(g.provider||'').toLowerCase()==='anthropic'||String(g.model||'').toLowerCase().includes('claude-')?\` · \${p.cacheTtl==='1h'?'1h':'5m'}\`:''}</span><span class="tr-tokens">\${g.geminiDirectApi===true?"미확인":c.write.toLocaleString()+" tok"}</span><b>\${g.geminiDirectApi===true?"미확인":moneyOrUnknown(c.parts.write)}</b></div>
+      <div class="tr-row tr-usage"><span>출력 (추론 포함)</span><span class="tr-tokens">\${c.out.toLocaleString()} tok</span><b>\${moneyOrUnknown(c.parts.output)}</b></div>
+      <div class="tr-row tr-total"><span>턴 합계</span><span>\${moneyOrUnknown(c.total)}</span></div>
+      \${c.tier?\`<div class="tr-tier">장문 요금 적용: 요청 입력 \${c.tier.threshold.toLocaleString()}토큰 초과</div>\`:''}
+      \${Number(g.requestCount)>1?'<div class="tr-warn">여러 요청의 합산 사용량입니다. 요청별 장문 할증을 알 수 없어 기본 단가로 추정합니다.</div>':''}
+      \${g.providerInferred?'<div class="tr-warn">화면 정보 기반 · 실제 공급자 및 추론 토큰 미확인</div>':''}
+      \${p.priceSource==='preset'?\`<div class="tr-muted">모델명 기준 공식 Standard 프리셋 예상액\${p.referencePricing?' · 실제 공급자·처리 등급의 요금과 다를 수 있음':''}</div>\`:''}
+      \${p.priceSource==='saved-legacy'?\`<div class="tr-muted">기존 모델 단가 적용 · \${esc(p.profileKey)}</div>\`:''}
+      \${p.profileConflict?'<div class="tr-warn">기존 저장 단가가 서로 달라 일치 모델의 공식 단가를 우선 표시합니다. 필요하면 이 연결의 단가를 저장하세요.</div>':''}
+      \${p.priceSource==='preset'&&p.write12h!=null?'<div class="tr-muted">OpenAI 캐시 쓰기: '+esc(p.cacheTtl)+' 기준 · 실제 보관 시간 미확인</div>':''}
+      \${g.alternateSwipe?'<div class="tr-warn">대체 응답의 실제 호출 시각은 미확인 · 원본 메시지 작성 시각 기준</div>':''}
       \${g.messageTimestampSource==='current-time-estimate'?'<div class="tr-warn">메시지 작성 시각 확인 실패 · 조회 시점의 현재 요금 기준 추정값입니다.</div>':''}
-      \${c.deepSeekPricing?\`<div class="tr-tier">\${c.deepSeekPricing.period==='legacy'?'DeepSeek 인상 전 요금 적용 · 2026-08-17 00:00 BJT 이전':c.deepSeekPricing.weekend?'DeepSeek 오프피크 요금 적용 · 베이징 주말':\`DeepSeek \${c.deepSeekPricing.period==='peak'?'피크':'오프피크'} 요금 적용 · KST \${c.deepSeekPricing.period==='peak'?'10:00–13:00 / 15:00–19:00':'그 외 시간'}\`}</div>\`:''}
-      \${supportsFx(currency)?\`<div class="tr-row"><span>현재 환율 원화 예상액</span><b>\${won(c.total,currency)}</b></div><div class="tr-muted">\${esc(currency)} 1 = ₩\${num(fx?.rate).toLocaleString('ko-KR')} · 기준 \${esc(fx?.marketDate||'')} · 갱신 \${esc(fxTime(currency))}</div>\${fx?.error?\`<div class="tr-warn">환율 갱신 실패: \${esc(fx.error)}</div>\`:''}\`:''}
-      \${configured?'':'<div class="tr-warn">단가가 0입니다. 아래에서 공급자 가격표를 입력하세요.</div>'}
+      \${c.deepSeekPricing?\`<div class="tr-tier">\${c.deepSeekPricing.period==='legacy'?'DeepSeek 인상 전 요금 적용 · 2026-08-17 00:00 BJT 이전':c.deepSeekPricing.holiday?'DeepSeek 오프피크 요금 적용 · 중국 공휴일':c.deepSeekPricing.weekend?'DeepSeek 오프피크 요금 적용 · 베이징 주말':\`DeepSeek \${c.deepSeekPricing.period==='peak'?'피크':'오프피크'} 요금 적용 · KST \${c.deepSeekPricing.period==='peak'?'10:00–13:00 / 15:00–19:00':'그 외 시간'}\`}</div>\`:''}
+      \${configured&&supportsFx(currency)?\`<div class="tr-row"><span>현재 환율 원화 예상액</span><b>\${won(c.total,currency)}</b></div><div class="tr-muted">\${esc(currency)} 1 = ₩\${num(fx?.rate).toLocaleString('ko-KR')} · 기준 \${esc(fx?.marketDate||'')} · 갱신 \${esc(fxTime(currency))}</div>\${fx?.error?\`<div class="tr-warn">환율 갱신 실패: \${esc(fx.error)}</div>\`:''}\`:''}
+      \${configured?'':'<div class="tr-warn">단가를 확인할 수 없습니다. 실제 공급자 가격표를 아래에 입력하세요.</div>'}
       <div class="tr-muted">기록된 input: \${c.raw.toLocaleString()} · 메시지 \${esc(m.id||'')}</div>
-      <details><summary>이 모델 단가 설정 (1M 토큰당)</summary><div class="tr-preset"><label>모델 단가 프리셋<select name="preset">\${presetOptions}</select></label><button data-act="load-preset">값 불러오기</button></div><label data-field="cache-ttl">Claude 캐시 쓰기 TTL<select name="cacheTtl"><option value="5m" \${p.cacheTtl!=='1h'?'selected':''}>5분</option><option value="1h" \${p.cacheTtl==='1h'?'selected':''}>1시간</option></select></label><div class="tr-muted" data-field="cache-ttl-note">실제 TTL은 루미버스의 Anthropic 연결 설정에서 프롬프트 캐싱을 켠 뒤 별도로 선택합니다.</div><div class="tr-grid">
+      <details><summary>이 모델 단가 설정 (1M 토큰당)</summary><div class="tr-preset"><label>모델 단가 프리셋<select name="preset">\${presetOptions}</select></label><button data-act="load-preset">값 불러오기</button></div><label data-field="cache-ttl">캐시 쓰기 TTL<select name="cacheTtl"><option value="5m" \${!['1h','30m','12h'].includes(p.cacheTtl)?'selected':''}>5분 (Claude/Kimi)</option><option value="1h" \${p.cacheTtl==='1h'?'selected':''}>1시간 (Claude/Kimi)</option><option value="30m" \${p.cacheTtl==='30m'?'selected':''}>30분 (OpenAI)</option><option value="12h" \${p.cacheTtl==='12h'?'selected':''}>12시간 (OpenAI Responses)</option></select></label><div class="tr-muted" data-field="cache-ttl-note">실제 연결의 캐시 보관 시간과 맞춰 선택하세요. 이 설정은 비용 계산용이며 API 설정을 변경하지 않습니다.</div><div class="tr-grid">
       <label>일반 입력<input name="input" type="number" step="any" value="\${num(p.input)}"></label><label>캐시 읽기<input name="read" type="number" step="any" value="\${num(p.read)}"></label>
       <label>캐시 쓰기<input name="write" type="number" step="any" value="\${num(p.write)}"></label><label>출력 (추론 포함)<input name="output" type="number" step="any" value="\${num(p.output)}"></label></div>
       <label>통화<select name="currency"><option value="USD" \${currency==='USD'?'selected':''}>USD (미국 달러)</option><option value="CNY" \${currency==='CNY'?'selected':''}>CNY (중국 위안화)</option></select></label><label>API input 포함 관계<select name="adjustment"><option value="none" \${p.adjustment==='none'?'selected':''}>그대로 과금 (차감 없음)</option><option value="subtract-read" \${p.adjustment==='subtract-read'?'selected':''}>cache read를 input에서 차감</option><option value="subtract-both" \${p.adjustment==='subtract-both'?'selected':''}>cache read + write를 input에서 차감</option></select></label>
       <button data-act="save">저장·재계산</button> \${supportsFx(currency)?'<button data-act="fx">현재 환율 갱신</button>':''}</details>\`;
-    marinara.receipt.rendered?.(g,{total:c.total,currency},body);
+    marinara.receipt.rendered?.(g,{total:configured?c.total:null,currency},body);
     const selectedPreset=()=>PRESETS.find(item=>item.id===body.querySelector('[name=preset]').value);
+    let autoPreset=p.priceSource==='preset'?suggested:null;
+    // Editing price fields is fixed-rate intent. Loading a matching preset restores automatic mode.
+    for(const name of ['input','read','write','output','currency','adjustment']){
+      const field=body.querySelector(\`[name=\${name}]\`);
+      field.addEventListener('input',()=>{autoPreset=null;});
+      field.addEventListener('change',()=>{autoPreset=null;});
+    }
     const syncCacheTtlVisibility=()=>{
-      const preset=selectedPreset(), visible=String(g.provider||'').toLowerCase()==='anthropic'||preset?.write1h!=null;
+      const preset=selectedPreset(), visible=String(g.provider||'').toLowerCase()==='anthropic'||preset?.write1h!=null||preset?.write12h!=null;
       for(const element of body.querySelectorAll('[data-field^=cache-ttl]')) element.hidden=!visible;
     };
     const syncPresetWrite=()=>{
-      const preset=effectivePreset(selectedPreset());
+      const preset=effectivePreset(selectedPreset(),g.messageTimestamp??Date.now());
       if(!preset) return;
-      body.querySelector('[name=write]').value=String(body.querySelector('[name=cacheTtl]').value==='1h'&&preset.write1h!=null?preset.write1h:preset.write);
+      const select=body.querySelector('[name=cacheTtl]');
+      if(preset.write12h!=null&&!['30m','12h'].includes(select.value)) select.value='30m';
+      if(preset.write1h!=null&&!['5m','1h'].includes(select.value)) select.value='5m';
+      body.querySelector('[name=write]').value=String(select.value==='12h'&&preset.write12h!=null?preset.write12h:select.value==='1h'&&preset.write1h!=null?preset.write1h:preset.write);
     };
     body.querySelector('[name=preset]').addEventListener('change',syncCacheTtlVisibility);
     body.querySelector('[name=cacheTtl]').addEventListener('change',()=>{
-      if(selectedPreset()?.write1h!=null) syncPresetWrite();
+      if(selectedPreset()?.write1h!=null||selectedPreset()?.write12h!=null) syncPresetWrite();
     });
     syncCacheTtlVisibility();
     body.querySelector('[data-act=load-preset]').addEventListener('click',()=>{
-      const preset=effectivePreset(selectedPreset());
+      const preset=effectivePreset(selectedPreset(),g.messageTimestamp??Date.now());
       if(!preset) return;
       for(const field of ['input','read','output']) body.querySelector(\`[name=\${field}]\`).value=String(preset[field]);
       syncPresetWrite();
       body.querySelector('[name=currency]').value=String(preset.currency||'USD').toUpperCase();
       body.querySelector('[name=adjustment]').value=preset.adjustment;
+      autoPreset=selectedPreset();
     });
-    body.querySelector('[data-act=save]').addEventListener('click',()=>saveProfile(g));
+    body.querySelector('[data-act=save]').addEventListener('click',()=>saveProfile(g,autoPreset));
     body.querySelector('[data-act=fx]')?.addEventListener('click',async()=>{ body.querySelector('[data-act=fx]').textContent='갱신 중…'; await updateFx(currency,true); });
     body.querySelector('details')?.addEventListener('toggle',()=>requestAnimationFrame(placePanel));
   }
   function renderHelp(){
     setPanelView('help');
-    body.innerHTML=\`<div class="tr-help"><h3>간단 설정</h3><ol><li>모델 가격표에서 <b>100만 토큰당 가격 (1M)</b>을 입력합니다.</li><li>가격표에 없는 항목은 <b>0</b>으로 둡니다.</li><li>아래에서 차감 방식을 고르고 저장합니다.</li></ol><h4>메시지별 영수증</h4><ul><li>AI 메시지 아래의 영수증 아이콘을 누르면 해당 메시지 한 건의 예상 비용을 확인합니다.</li><li><b>RP 화면 정보:</b> 토큰은 화면 표시값 사용 · 작성 시각은 클릭 시 조회</li><li><b>Peek Prompt:</b> 메시지의 전체 프롬프트 1회 조회 (데이터 사용)</li><li>조회 방식은 톱니바퀴 버튼에서 선택합니다.</li></ul><h4>뭘 고르나요?</h4><ul><li><b>캐시 읽기가 0:</b> 그대로 과금</li><li><b>Claude 공식 API:</b> 그대로 과금</li><li><b>OpenAI·DeepSeek 공식 API:</b> cache read 차감</li><li><b>Gemini·GLM 공식 API:</b> cache read 차감</li><li><b>OpenRouter:</b> 우선 그대로 과금</li></ul><div class="tr-help-note">OpenRouter는 <b>OpenRouter 가격표</b>를 사용하세요.</div><div class="tr-help-note">기존 Gemini·GLM 저장 프로필은 자동 변경하지 않습니다. 공식 API 사용 시 해당 모델 프리셋의 <b>값 불러오기</b> 후 <b>저장·재계산</b>을 누르거나, 차감 방식만 <b>cache read를 input에서 차감</b>으로 변경해 저장하세요.</div><div class="tr-muted" style="margin-top:10px">표시 금액은 입력한 토큰 단가를 기준으로 계산한 예상액입니다.</div></div>\`;
+    body.innerHTML=\`<div class="tr-help"><h3>간단 설정</h3><ol><li>모델 가격표에서 <b>100만 토큰당 가격 (1M)</b>을 입력합니다.</li><li>가격표에 없는 항목은 <b>0</b>으로 둡니다.</li><li>아래에서 차감 방식을 고르고 저장합니다.</li></ol><h4>메시지별 영수증</h4><ul><li>AI 메시지 아래의 영수증 아이콘을 누르면 해당 메시지 한 건의 예상 비용을 확인합니다.</li><li><b>저장된 사용량:</b> 영수증 클릭 시 조회, 15초 캐시 재사용</li><li><b>RP 화면 정보:</b> 저장된 사용량이 없을 때 화면 표시값 사용</li><li><b>Peek Prompt:</b> 메시지의 전체 프롬프트 1회 조회 (데이터 사용)</li><li>조회 방식은 톱니바퀴 버튼에서 선택합니다.</li></ul><h4>뭘 고르나요?</h4><ul><li><b>캐시 읽기가 0:</b> 그대로 과금</li><li><b>Claude 공식 API:</b> 그대로 과금</li><li><b>OpenAI·DeepSeek 공식 API:</b> cache read 차감</li><li><b>Gemini·GLM 공식 API:</b> cache read 차감</li><li><b>OpenRouter:</b> 우선 그대로 과금</li></ul><div class="tr-help-note">OpenRouter는 <b>OpenRouter 가격표</b>를 사용하세요.</div><div class="tr-help-note">기존 Gemini·GLM 저장 프로필은 자동 변경하지 않습니다. 공식 API 사용 시 해당 모델 프리셋의 <b>값 불러오기</b> 후 <b>저장·재계산</b>을 누르거나, 차감 방식만 <b>cache read를 input에서 차감</b>으로 변경해 저장하세요.</div><div class="tr-muted" style="margin-top:10px">표시 금액은 입력한 토큰 단가를 기준으로 계산한 예상액입니다.</div></div>\`;
     requestAnimationFrame(placePanel);
   }
   function renderSettings(){
     setPanelView('settings');
     const sources={...defaults.sources,...(cfg.sources||{})};
     body.innerHTML=\`<h3 class="tr-settings-title">조회 방식</h3>
-      <label class="tr-toggle"><input type="checkbox" name="rpScreen" \${sources.rpScreen?'checked':''}><span><b>RP 화면 정보</b><small>토큰은 화면 표시값 사용 · 작성 시각은 클릭 시 조회</small></span></label>
+      <label class="tr-toggle"><input type="checkbox" name="metadata" \${sources.metadata?'checked':''}><span><b>저장된 사용량 우선</b><small>클릭 시 메시지 API 조회 · 15초 채팅별 캐시</small></span></label>
+      <label class="tr-toggle"><input type="checkbox" name="rpScreen" \${sources.rpScreen?'checked':''}><span><b>RP 화면 정보</b><small>저장된 사용량이 없을 때 화면 표시값 사용</small></span></label>
       <label class="tr-toggle"><input type="checkbox" name="rpPeekFallback" \${sources.rpPeekFallback?'checked':''}><span><b>RP Peek Prompt 보완</b><small>메시지의 전체 프롬프트 1회 조회 (데이터 사용)</small></span></label>
       <label class="tr-toggle"><input type="checkbox" name="conversationPeek" \${sources.conversationPeek?'checked':''}><span><b>대화모드 Peek Prompt</b><small>메시지의 전체 프롬프트 1회 조회 (데이터 사용)</small></span></label>
       <div class="tr-settings-actions"><button type="button" data-act="save-sources">저장</button><button type="button" data-act="fx">USD·CNY 환율 갱신</button></div>
       <div class="tr-muted" style="margin-top:8px">USD 환율: \${num(fxFor('USD')?.rate)?\`USD 1 = ₩\${num(fxFor('USD')?.rate).toLocaleString('ko-KR')} · \${esc(fxTime('USD'))}\`:'저장된 환율 없음'}<br>CNY 환율: \${num(fxFor('CNY')?.rate)?\`CNY 1 = ₩\${num(fxFor('CNY')?.rate).toLocaleString('ko-KR')} · \${esc(fxTime('CNY'))}\`:'저장된 환율 없음'}</div>\`;
     body.querySelector('[data-act=save-sources]').addEventListener('click',async()=>{
-      cfg.sources={rpScreen:body.querySelector('[name=rpScreen]').checked,rpPeekFallback:body.querySelector('[name=rpPeekFallback]').checked,conversationPeek:body.querySelector('[name=conversationPeek]').checked};
+      cfg.sources={metadata:body.querySelector('[name=metadata]').checked,rpScreen:body.querySelector('[name=rpScreen]').checked,rpPeekFallback:body.querySelector('[name=rpPeekFallback]').checked,conversationPeek:body.querySelector('[name=conversationPeek]').checked};
       await storage.patch({config:cfg});
       body.querySelector('[data-act=save-sources]').textContent='저장됨';
     });
@@ -576,46 +731,65 @@ var receipt_default = `function createTokenCostReceiptPresetDefinitions(){
     try{
       const data=await apiFetch(\`/chats/\${encodeURIComponent(chatId)}/peek-prompt\`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messageId}),signal:request.signal});
       if(!data?.generationInfo) throw new Error('이 메시지에는 저장된 generationInfo가 없습니다.');
-      const usage={...data.generationInfo,generationProvider:data.generationInfo.provider,
-        geminiDirectApi:data.generationInfo.provider==='google'};
-      if(!usage.provider||usage.provider==='custom'||usage.provider==='unknown') usage.provider=inferProvider(usage.model);
-      return usage;
+      return normalizeUsage(data.generationInfo);
     }finally{
       if(activeRequest===request) activeRequest=null;
     }
   }
   async function openReceipt(messageElement,button){
+    const samePending=receiptContext&&receiptContext.messageElement===messageElement&&receiptContext.chatId===currentChatId()&&receiptContext.messageId===messageElement.getAttribute('data-message-id')&&receiptContext.revision===messageRevision(messageElement);
     receiptContext?.button.removeAttribute('aria-busy');
-    activeRequest?.abort(); activeRequest=null;
+    if(!samePending){activeRequest?.abort(); activeRequest=null;}
     for(const other of document.querySelectorAll(\`.\${MESSAGE_BUTTON}[aria-expanded="true"]\`)) other.setAttribute('aria-expanded','false');
     anchorButton=button; button.setAttribute('aria-expanded','true');
     root.hidden=false; setPanelView('receipt'); lastReceipt=null;
     body.innerHTML='<div class="tr-muted">토큰 사용량을 읽는 중…</div>';
     requestAnimationFrame(placePanel);
     const messageId=messageElement.getAttribute('data-message-id');
-    const context={chatId:currentChatId(),messageId,messageElement,button};
+    const context={chatId:currentChatId(),messageId,messageElement,button,revision:messageRevision(messageElement)};
     receiptContext=context;
     const isConversation=Boolean(messageElement.closest('[data-component="ChatArea.Conversation"]'));
     const sources={...defaults.sources,...(cfg.sources||{})};
     try{
       if(!context.chatId) throw new Error('현재 채팅 ID를 찾지 못했습니다. 채팅을 다시 선택해 주세요.');
-      let usage=null, source='';
-      if(!isConversation&&sources.rpScreen){ usage=await marinara.receipt.screenUsage(messageElement,inferProvider); if(usage) source='screen'; }
+      if(messageElement.getAttribute('aria-busy')==='true') throw new Error('응답 생성이 끝난 후 조회해 주세요.');
+      if(sources.metadata||(!isConversation&&sources.rpScreen)||(isConversation?sources.conversationPeek:sources.rpPeekFallback)) await marinara.receipt.prepare(messageElement);
+      const screen=!isConversation?marinara.receipt.screenUsage(messageElement):null;
+      let usage=null, source='', meta=null, cache=null;
+      if(sources.metadata||(!isConversation&&sources.rpScreen&&screen)||(isConversation?sources.conversationPeek:sources.rpPeekFallback)){
+        cache=await loadChatMessageMetadata(context.chatId);
+        if(!receiptContextIsCurrent(context)) return;
+        applyCachedMetadataToDom(cache);
+        meta=metadataFor(cache,context,screen);
+      }
+      if(sources.metadata&&meta){usage=normalizeUsage(meta.generation);if(usage)source='metadata';}
+      if(!usage&&!isConversation&&sources.rpScreen&&screen){usage=screen;source='screen';}
       const allowPeek=isConversation?sources.conversationPeek:sources.rpPeekFallback;
-      if(!usage&&allowPeek){ button.setAttribute('aria-busy','true'); try{usage=await usageFromPeek(messageId,context.chatId);source='peek'}finally{if(receiptContext===context)button.removeAttribute('aria-busy')} }
+      // At most one optional Peek per message per metadata cache window, including failures.
+      // A known changed response is not allowed to reuse an old Peek result.
+      if(!usage&&allowPeek&&cache&&!cache.invalidated.has(messageId)&&(meta||!cache.byId.has(messageId))){
+        const key=messageId+'::'+context.revision;
+        let peek=cache.peeks.get(messageId);
+        if(!peek){
+          const promise=usageFromPeek(messageId,context.chatId).catch(()=>null);
+          peek={key,promise};cache.peeks.set(messageId,peek);
+        }
+        if(peek.key===key){
+          button.setAttribute('aria-busy','true');
+          try{usage=await peek.promise;if(usage)source='peek';}
+          finally{if(receiptContext===context)button.removeAttribute('aria-busy');}
+        }
+      }
       if(!receiptContextIsCurrent(context)) return;
       if(!usage){
-        showError(isConversation?'대화모드 Peek Prompt 조회가 꺼져 있습니다.':'화면에서 모델·토큰 정보를 찾지 못했습니다.',isConversation?'설정에서 대화모드 Peek Prompt를 켜 주세요.':'Marinara의 모델명·토큰 사용량 표시를 켜거나 RP Peek Prompt 보완을 허용해 주세요.');
+        showError('현재 응답의 저장된 사용량을 확인하지 못했습니다.','재생성·Swipe 변경 후에는 캐시가 갱신된 뒤 다시 확인해 주세요.');
         return;
       }
-      const messageTime=await createdAtForMessage(messageElement,context);
-      if(!receiptContextIsCurrent(context)) return;
-      await completeGeminiUsage(usage,source,context);
-      if(!receiptContextIsCurrent(context)) return;
-      if(messageTime){
-        if(Number.isFinite(Number(messageTime.timestamp))) usage.messageTimestamp=messageTime.timestamp;
+      if(meta?.activeSwipeIndex>0) usage.alternateSwipe=true;
+      if(meta?.timestamp!=null){
+        usage.messageTimestamp=meta.timestamp;
         usage.messageTimestampSource='message-createdAt';
-      }else if(deepSeekModelId(usage.model)){
+      }else{
         usage.messageTimestamp=Date.now();
         usage.messageTimestampSource='current-time-estimate';
       }
@@ -656,6 +830,11 @@ var receipt_default = `function createTokenCostReceiptPresetDefinitions(){
   const observer=new MutationObserver(records=>{
     if(receiptContext&&!receiptContextIsCurrent(receiptContext)) closePanel();
     for(const record of records){
+      if(record.type==='attributes'&&record.attributeName==='aria-busy'&&record.target instanceof Element){
+        const id=record.target.getAttribute('data-message-id');
+        const cache=chatMessageCaches.get(currentChatId());
+        if(id&&cache) cache.invalidated.add(id);
+      }
       if(record.type==='attributes'&&record.attributeName==='aria-hidden'&&record.target instanceof Element){
         const button=record.target.querySelector(\`.\${MESSAGE_BUTTON}\`);
         if(button) button.tabIndex=record.target.getAttribute('aria-hidden')==='true'?-1:0;
@@ -664,7 +843,7 @@ var receipt_default = `function createTokenCostReceiptPresetDefinitions(){
     }
     applyCachedMetadataToDom(chatMessageCaches.get(currentChatId()));
   });
-  observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-hidden','class','data-chat-id','data-message-id']});
+  observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-hidden','aria-busy','class','data-chat-id','data-message-id']});
   marinara.onCleanup(()=>{observer.disconnect();activeRequest?.abort();receiptContext=null;chatMessageCaches.clear();document.querySelectorAll(\`.\${MESSAGE_BUTTON}\`).forEach(button=>button.remove())});
   on(root.querySelector('[data-act=close]'),'click',closePanel);
   on(root.querySelector('[data-act=help]'),'click',()=>{
@@ -682,9 +861,8 @@ var receipt_default = `function createTokenCostReceiptPresetDefinitions(){
     const state=saved?.value&&typeof saved.value==='object'?saved.value:saved;
     const savedConfig=state?.config||{};
     cfg={...defaults,...savedConfig,sources:{...defaults.sources,...(savedConfig.sources||{})}};
-    marinara.receipt.pricing?.({compute,profileFor,currentPreset,effectivePreset,profileCurrency,money,won,supportsFx,inferProvider,
-      profiles:()=>Object.entries(cfg.profiles||{}).map(([key,p])=>({key,currency:profileCurrency(p)})),
-      hasProfile:g=>Object.keys(cfg.profiles||{}).some(key=>key.endsWith('::'+g.model))});
+    marinara.receipt.pricing?.({compute,profileFor,currentPreset,effectivePreset,profileCurrency,money,won,supportsFx,
+      profiles:()=>Object.entries(cfg.profiles||{}).map(([key,p])=>({key,currency:profileCurrency(p)}))});
     updateAllFx(false).catch(()=>{});
   }).catch(()=>{});
   decorateWithin(document.body);
@@ -829,7 +1007,7 @@ function withTurn(tokenCost, setting) {
     turnCost: enabled ? price : 0,
     enabled,
     only: enabled && only,
-    total: (enabled && only ? 0 : tokenCost) + (enabled ? price : 0)
+    total: tokenCost === null && !(enabled && only) ? null : (enabled && only ? 0 : tokenCost) + (enabled ? price : 0)
   };
 }
 
@@ -910,6 +1088,9 @@ function mapUsage(message) {
     tokensCachedPrompt: read,
     tokensCacheWritePrompt: write,
     ...reasoning !== undefined ? { tokensReasoning: reasoning } : {},
+    ...count(metrics.tokensLastRequestInput) !== undefined ? { tokensLastRequestInput: metrics.tokensLastRequestInput } : {},
+    ...count(metrics.requestCount) !== undefined ? { requestCount: metrics.requestCount } : {},
+    ...typeof metrics.serviceTier === "string" ? { serviceTier: metrics.serviceTier } : {},
     geminiDirectApi: native,
     transportProvider: transport,
     notes,
@@ -961,19 +1142,10 @@ function reportUsage(r) {
 // src/hub-pricing.js
 function quoteReport(report, engine, turns = {}) {
   const g = reportUsage(report), key = modelKey(g);
-  g.provider = engine.inferProvider(g.model);
-  let profile = engine.profileFor(g);
-  let basis = "저장 단가";
-  if (!engine.hasProfile(g)) {
-    const preset = engine.effectivePreset(engine.currentPreset(g));
-    if (preset) {
-      profile = { ...profile, ...preset };
-      basis = "원작 프리셋";
-    } else
-      basis = "원작 기본 단가 (모델 단가 확인 필요)";
-  }
+  const profile = engine.profileFor(g);
+  const basis = profile.priceSource === "none" ? "단가 미확인" : profile.priceSource === "preset" ? `공식 Standard 프리셋 · 보고 시각 기준${profile.referencePricing ? " · 참고 예상액" : ""}` : "저장 단가";
   const cost = engine.compute(g, profile), currency = engine.profileCurrency(profile);
-  return { ...withTurn(cost.total, turns[key]), currency, g, key, basis, cost };
+  return { ...withTurn(profile.priceSource === "none" ? null : cost.total, turns[key]), currency, g, key, basis, cost, profile };
 }
 function aggregateReports(reports, engine, turns, { chatId, from = -Infinity, to = Infinity } = {}) {
   const groups = new Map;
@@ -992,6 +1164,7 @@ function aggregateReports(reports, engine, turns, { chatId, from = -Infinity, to
       completion: 0,
       total: 0,
       cost: 0,
+      unknownCalls: 0,
       turnCost: 0,
       cacheUnknown: false
     };
@@ -999,7 +1172,10 @@ function aggregateReports(reports, engine, turns, { chatId, from = -Infinity, to
     group.prompt += r.usage.prompt;
     group.completion += r.usage.completion;
     group.total += r.usage.total;
-    group.cost += q.total;
+    if (q.total === null)
+      group.unknownCalls++;
+    else
+      group.cost += q.total;
     group.turnCost += q.turnCost;
     group.cacheUnknown ||= q.g.cacheUnknown;
     groups.set(key, group);
@@ -1031,7 +1207,7 @@ function mountHub(ctx, win, currentChat, recentUsage = () => null) {
     <label>채팅 범위<select data-hub="scope"><option value="chat">현재 채팅</option><option value="all">전체 채팅 (미지정 포함)</option></select></label>
     <label>시작일<input data-hub="from" type="date"></label><label>종료일<input data-hub="to" type="date"></label>
     <div data-hub="summary"></div><div data-hub="rows"></div><details><summary>모델별 산정 근거</summary><div data-hub="basis"></div></details>
-    <h3>턴당 가격</h3><small>원작 단가 설정에서 저장한 통화를 따릅니다. 확장 호출에 저장 단가가 없으면 원작 프리셋을 사용합니다.</small>
+    <h3>턴당 가격</h3><small>원작 단가 설정에서 저장한 통화를 따릅니다. 저장 단가가 없으면 보고 시각의 공식 Standard 프리셋을 사용하며, 모델 단가가 없으면 미확인으로 표시합니다.</small>
     <label>모델<select data-hub="model"></select></label><p data-hub="currency"></p>
     <label>턴당 가격<input data-hub="price" type="number" min="0" step="any" placeholder="비워 두면 끔"></label>
     <label><input data-hub="only" type="checkbox"> 토큰 요금 대신 턴당만</label><button data-hub="save-turn">턴당 가격 저장</button><p data-hub="turn-error" role="alert" tabindex="-1" hidden></p>
@@ -1063,7 +1239,7 @@ function mountHub(ctx, win, currentChat, recentUsage = () => null) {
     node.textContent = value;
     return node;
   };
-  const amount = (v, currency) => `${engine.money(v, currency)}${engine.supportsFx(currency) ? ` · ${engine.won(v, currency)}` : ""}`;
+  const amount = (v, currency) => v === null ? "단가 미확인" : `${engine.money(v, currency)}${engine.supportsFx(currency) ? ` · ${engine.won(v, currency)}` : ""}`;
   function status(value) {
     el("status").textContent = value;
   }
@@ -1099,7 +1275,7 @@ function mountHub(ctx, win, currentChat, recentUsage = () => null) {
     const recent = recentUsage();
     if (recent) {
       const key = modelKey(recent);
-      const profile = engine.profileFor({ ...recent, provider: engine.inferProvider(recent.model) });
+      const profile = engine.profileFor(recent);
       models.set(key, { label: key, currency: engine.profileCurrency(profile) });
     }
     for (const profile of engine.profiles())
@@ -1152,12 +1328,16 @@ function mountHub(ctx, win, currentChat, recentUsage = () => null) {
     const totals = new Map;
     for (const group of groups) {
       const row = doc.createElement("tr");
-      row.append(text("td", `${group.extensionId} / ${group.feature}`), text("td", `${group.calls}회 · ${group.total.toLocaleString()} tok (입력 ${group.prompt.toLocaleString()} / 출력 ${group.completion.toLocaleString()})${group.cacheUnknown ? " · 캐시 미확인" : ""}`), text("td", `${amount(group.cost, group.currency)} · 턴당 ${engine.money(group.turnCost, group.currency)}`));
+      row.append(text("td", `${group.extensionId} / ${group.feature}`), text("td", `${group.calls}회 · ${group.total.toLocaleString()} tok (입력 ${group.prompt.toLocaleString()} / 출력 ${group.completion.toLocaleString()})${group.cacheUnknown ? " · 캐시 미확인" : ""}`), text("td", `${group.unknownCalls ? (group.unknownCalls === group.calls ? "단가 미확인" : `확인된 소계 ${amount(group.cost, group.currency)}`) + ` · 미확인 ${group.unknownCalls}회` : amount(group.cost, group.currency)} · 턴당 ${engine.money(group.turnCost, group.currency)}`));
       table.append(row);
-      totals.set(group.currency, (totals.get(group.currency) || 0) + group.cost);
+      const sum = totals.get(group.currency) || { cost: 0, calls: 0, unknownCalls: 0 };
+      sum.cost += group.cost;
+      sum.calls += group.calls;
+      sum.unknownCalls += group.unknownCalls;
+      totals.set(group.currency, sum);
     }
     el("rows").replaceChildren(groups.length ? table : text("p", "선택한 범위에 보고된 확장 호출이 없습니다."));
-    el("summary").replaceChildren(...[...totals].map(([currency, cost]) => text("p", `범위 합계: ${amount(cost, currency)}`)));
+    el("summary").replaceChildren(...[...totals].map(([currency, sum]) => text("p", sum.unknownCalls ? `${currency} · ${sum.unknownCalls === sum.calls ? "단가 미확인" : `확인된 소계: ${amount(sum.cost, currency)}`} · 미확인 ${sum.unknownCalls}회` : `범위 합계: ${amount(sum.cost, currency)}`)));
     const basis = new Map;
     for (const report of data.reports) {
       const q = quoteReport(report, engine, data.turns);
@@ -1309,6 +1489,7 @@ function messageSource(ctx, fetchImpl, now = Date.now) {
   const signatures = new Map;
   let revisionPending = false;
   let stopped = false;
+  let epoch = 0;
   const controllers = new Set;
   const chat = () => ctx.getActiveChat().chatId || null;
   let lastChat = chat();
@@ -1375,6 +1556,7 @@ function messageSource(ctx, fetchImpl, now = Date.now) {
     throw new Error("메시지가 변경되었거나 삭제되었습니다. 다시 열어 주세요.");
   }
   async function read(chatId, id, index, signal) {
+    const startedAt = epoch;
     if (!chatId || chatId !== chat() || stopped)
       throw new DOMException("Aborted", "AbortError");
     const live = recent().find((m) => m.id === id);
@@ -1398,9 +1580,9 @@ function messageSource(ctx, fetchImpl, now = Date.now) {
         cache.delete(cache.keys().next().value);
     }
     const value = await entry.promise;
-    if (signal?.aborted || chat() !== chatId || stopped)
+    if (signal?.aborted || chat() !== chatId || stopped || epoch !== startedAt)
       throw new DOMException("Aborted", "AbortError");
-    return value;
+    return recent().find((m) => m.id === id) || value;
   }
   return {
     chat,
@@ -1414,7 +1596,7 @@ function messageSource(ctx, fetchImpl, now = Date.now) {
       const rows = recent().filter((m) => m.id !== selected?.id).slice(-(LIMIT - 1));
       if (selected?.chat_id === chat())
         rows.push(selected);
-      return rows.map((m) => ({ id: m.id, createdAt: createdAt(m), extra: { generationInfo: mapUsage(m) } }));
+      return rows.map((m) => ({ id: m.id, activeSwipeIndex: m.swipe_id ?? 0, createdAt: createdAt(m), extra: { generationInfo: mapUsage(m) } }));
     },
     consumeRevision() {
       const changed = revisionPending;
@@ -1422,6 +1604,7 @@ function messageSource(ctx, fetchImpl, now = Date.now) {
       return changed;
     },
     invalidate() {
+      epoch++;
       cache.clear();
       signatures.clear();
       revisionPending = true;
@@ -1498,6 +1681,17 @@ function mount(ctx, original, win = window) {
     bridge.className = "lv-receipt-bridge";
     bridge.dataset.messageId = id;
     bridge.dataset.messageRole = "assistant";
+    if (card.hasAttribute("aria-busy"))
+      bridge.setAttribute("aria-busy", card.getAttribute("aria-busy"));
+    if (Number.isInteger(live?.swipe_id)) {
+      const swipes = doc.createElement("span");
+      swipes.className = "mari-message-swipes";
+      swipes.hidden = true;
+      const input = doc.createElement("input");
+      input.value = String(live.swipe_id + 1);
+      swipes.append(input);
+      bridge.append(swipes);
+    }
     const index = live?.index_in_chat ?? indexFor(card);
     if (Number.isInteger(index))
       bridge.dataset.index = String(index);
@@ -1552,7 +1746,7 @@ function mount(ctx, original, win = window) {
       if (!id)
         continue;
       const live = recent.get(id);
-      const signature = `${card.dataset.component}:${card.dataset.part}:${live ? revision(live) : "unloaded"}`;
+      const signature = `${card.dataset.component}:${card.dataset.part}:${card.getAttribute("aria-busy")}:${live ? revision(live) : "unloaded"}`;
       const old = wrappers.get(card);
       if (old?.signature === signature)
         continue;
@@ -1586,15 +1780,14 @@ function mount(ctx, original, win = window) {
   }
   const receipt = {
     pricing: (value) => hub.pricing(value),
-    rendered: (usage, cost, body) => hub.rendered(usage, cost, body),
+    rendered: (usage, cost, body) => {
+      const mapped = selected && mapUsage(selected);
+      hub.rendered({ ...usage, transportProvider: mapped?.transportProvider, notes: mapped?.notes }, cost, body);
+    },
     currentChatId: source.chat,
     consumeRevision: () => source.consumeRevision(),
-    async screenUsage(element, inferProvider) {
-      const usage = mapUsage(await select(element));
-      if (usage)
-        usage.provider = inferProvider(usage.model);
-      return usage;
-    }
+    prepare: (element) => select(element),
+    screenUsage: () => selected && mapUsage(selected)
   };
   async function route(input, init = {}) {
     if (stopped)
@@ -1670,7 +1863,7 @@ function mount(ctx, original, win = window) {
         subtree: true,
         characterData: true,
         attributes: true,
-        attributeFilter: ["data-part", "data-message-id", "data-component", "hidden", "style"]
+        attributeFilter: ["data-part", "data-message-id", "data-component", "aria-busy", "hidden", "style"]
       });
       sync();
     } catch (error) {

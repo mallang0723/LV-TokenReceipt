@@ -77,3 +77,10 @@ test('message pricing time follows active swipe timestamp, seconds or millisecon
   expect(createdAt(m)).toBe(new Date(1794000500000).toISOString());
   expect(createdAt({})).toBeNull();
 });
+
+test('saved per-request tier evidence is forwarded only when supplied', () => {
+  const m = message('openai', 'gpt-6.2-sol');
+  expect(mapUsage(m).requestCount).toBeUndefined();
+  Object.assign(m.extra.generationMetrics, { requestCount: 2, tokensLastRequestInput: 300000, serviceTier: 'flex' });
+  expect(mapUsage(m)).toMatchObject({ requestCount: 2, tokensLastRequestInput: 300000, serviceTier: 'flex' });
+});

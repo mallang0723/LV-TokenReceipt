@@ -57,6 +57,11 @@ export function mount(ctx, original, win = window) {
     if (bubble) wrapper.dataset.component = 'ChatArea.Conversation';
     const bridge = doc.createElement('div'); bridge.className = 'lv-receipt-bridge';
     bridge.dataset.messageId = id; bridge.dataset.messageRole = 'assistant';
+    if (card.hasAttribute('aria-busy')) bridge.setAttribute('aria-busy', card.getAttribute('aria-busy'));
+    if (Number.isInteger(live?.swipe_id)) {
+      const swipes = doc.createElement('span'); swipes.className = 'mari-message-swipes'; swipes.hidden = true;
+      const input = doc.createElement('input'); input.value = String(live.swipe_id + 1); swipes.append(input); bridge.append(swipes);
+    }
     const index = live?.index_in_chat ?? indexFor(card);
     if (Number.isInteger(index)) bridge.dataset.index = String(index);
     const actions = doc.createElement('span'); actions.className = 'mari-message-actions';
@@ -92,7 +97,7 @@ export function mount(ctx, original, win = window) {
       const id = card.dataset.messageId;
       if (!id) continue;
       const live = recent.get(id);
-      const signature = `${card.dataset.component}:${card.dataset.part}:${live ? revision(live) : 'unloaded'}`;
+      const signature = `${card.dataset.component}:${card.dataset.part}:${card.getAttribute('aria-busy')}:${live ? revision(live) : 'unloaded'}`;
       const old = wrappers.get(card);
       if (old?.signature === signature) continue;
       if (old) {
@@ -120,15 +125,14 @@ export function mount(ctx, original, win = window) {
   }
   const receipt = {
     pricing: value => hub.pricing(value),
-    rendered: (usage, cost, body) => hub.rendered(usage, cost, body),
+    rendered: (usage, cost, body) => {
+      const mapped = selected && mapUsage(selected);
+      hub.rendered({ ...usage, transportProvider: mapped?.transportProvider, notes: mapped?.notes }, cost, body);
+    },
     currentChatId: source.chat,
     consumeRevision: () => source.consumeRevision(),
-    async screenUsage(element, inferProvider) {
-      const usage = mapUsage(await select(element));
-      // Original screen usage infers every provider from the displayed model.
-      if (usage) usage.provider = inferProvider(usage.model);
-      return usage;
-    },
+    prepare: element => select(element),
+    screenUsage: () => selected && mapUsage(selected),
   };
   async function route(input, init = {}) {
     if (stopped) throw new DOMException('Aborted', 'AbortError');
@@ -182,7 +186,7 @@ export function mount(ctx, original, win = window) {
       execute(marinara, route, scopedDocument);
       observer = new win.MutationObserver(schedule);
       observer.observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true,
-        attributeFilter: ['data-part', 'data-message-id', 'data-component', 'hidden', 'style'] });
+        attributeFilter: ['data-part', 'data-message-id', 'data-component', 'aria-busy', 'hidden', 'style'] });
       sync();
     } catch (error) {
       if (stopped) return;

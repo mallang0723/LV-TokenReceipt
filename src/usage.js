@@ -63,6 +63,9 @@ export function mapUsage(message) {
     tokensPrompt: prompt, tokensCompletion: u.completion_tokens,
     tokensCachedPrompt: read, tokensCacheWritePrompt: write,
     ...(reasoning !== undefined ? { tokensReasoning: reasoning } : {}),
+    ...(count(metrics.tokensLastRequestInput) !== undefined ? { tokensLastRequestInput: metrics.tokensLastRequestInput } : {}),
+    ...(count(metrics.requestCount) !== undefined ? { requestCount: metrics.requestCount } : {}),
+    ...(typeof metrics.serviceTier === 'string' ? { serviceTier: metrics.serviceTier } : {}),
     geminiDirectApi: native, transportProvider: transport, notes, swipe,
   };
 }

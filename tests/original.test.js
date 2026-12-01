@@ -1,7 +1,6 @@
 import { test, expect } from 'bun:test';
 import { createRequire } from 'node:module';
 import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { runInThisContext } from 'node:vm';
 import { ROOT, VENDOR, verify } from '../scripts/verify-original.mjs';
@@ -11,11 +10,11 @@ test('all vendor files match SHA-256 pins and upstream commit bytes', () => {
   expect(result.problems).toEqual([]);
   expect(result.identical).toBe(result.files);
   expect(result.comparedWithGit).toBe(result.files);
-  expect(result.patched).toBe(8);
+  expect(result.patched).toBe(7);
 });
 
 test('verification rejects changed and unpinned vendor files', () => {
-  const temp = mkdtempSync(join(tmpdir(), 'receipt-integrity-'));
+  const temp = mkdtempSync(join(ROOT, '.receipt-integrity-'));
   try {
     cpSync(join(ROOT, VENDOR), join(temp, VENDOR), { recursive: true });
     cpSync(join(ROOT, 'LICENSE'), join(temp, 'LICENSE'));

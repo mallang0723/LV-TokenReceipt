@@ -6,8 +6,8 @@ import { mount } from '../src/runtime.js';
 import { start } from '../src/backend.js';
 import { uid } from '../src/storage.js';
 
-const vendor = 'src/vendor/token-cost-receipt-3.1.0/';
-const original = readFileSync(vendor + 'presets.js', 'utf8') + '\n' + applyPatches(readFileSync(vendor + 'extension.js', 'utf8'));
+const vendor = 'src/vendor/token-cost-receipt-3.2.3/';
+const original = readFileSync(vendor + 'presets.js', 'utf8') + '\n' + readFileSync(vendor + 'calculator.js', 'utf8') + '\n' + applyPatches(readFileSync(vendor + 'extension.js', 'utf8'));
 const tick = () => new Promise(resolve => setTimeout(resolve, 20));
 const msg = (id = 'm1', provider = 'google', model = 'gemini-4-argon') => ({ id, chat_id: 'chat1', is_user: false, swipe_id: 0,
   send_date: 1794000000, index_in_chat: 1, extra: { generationMetrics: { provider, model },
@@ -92,7 +92,7 @@ async function harness({ bubble = false, rows = [msg()], sources, failStorage = 
   };
 }
 
-test('original receipt, help, settings, 42 presets, save/recalculate and inline native note', async () => {
+test('original receipt, help, settings, dated presets, save/recalculate and inline native note', async () => {
   const h = await harness();
   try {
     expect(h.button()).toBeTruthy(); expect(h.net).toHaveLength(0);
@@ -130,7 +130,7 @@ test('bubble conversation Peek uses stored usage; raw compatible counters do not
   const h = await harness({ bubble: true, rows: [m] });
   try {
     await h.click();
-    expect(h.root().textContent).toContain('google · gemini-4-argon');
+    expect(h.root().textContent).toContain('custom · gemini-4-argon');
     expect(h.root().textContent).toContain('800 tok'); expect(h.root().textContent).toContain('200 tok');
     expect(h.root().textContent).not.toContain('700 tok'); expect(h.net).toHaveLength(0);
   } finally { await h.stop(); }
@@ -174,28 +174,28 @@ for (const compiled of [false, true]) {
       await h.click();
       const note = h.root().querySelector('[data-field="cache-ttl-note"]');
       expect(note.hidden).toBe(false);
-      expect(note.textContent).toBe('실제 TTL은 루미버스의 Anthropic 연결 설정에서 프롬프트 캐싱을 켠 뒤 별도로 선택합니다.');
+      expect(note.textContent).toBe('실제 연결의 캐시 보관 시간과 맞춰 선택하세요. 이 설정은 비용 계산용이며 API 설정을 변경하지 않습니다.');
     } finally { await h.stop(); }
   });
   for (const [provider, bubble] of [['custom', false], ['openrouter', false], ['custom', true]]) {
-    for (const [model, inferred, threshold, total] of [
-      ['gpt-5.5', 'openai', 272000, '3.0090'],
-      ['claude-haiku-5-5', 'anthropic', 100000, '0.1505'],
-      ['gemini-3.1-pro-preview', 'google', 200000, '1.2036'],
+    for (const [model, threshold, total] of [
+      ['gpt-5.5', 272000, '3.0090'],
+      ['claude-haiku-5-5', 100000, '0.1505'],
+      ['gemini-3.1-pro-preview', 200000, '1.2036'],
     ]) {
-      test(`provider inference: ${compiled ? 'dist' : 'source'} ${bubble ? 'Peek' : 'RP'} ${provider} + ${model} at 300K`, async () => {
+      test(`provider isolation with official reference rates: ${compiled ? 'dist' : 'source'} ${bubble ? 'Peek' : 'RP'} ${provider} + ${model} at 300K`, async () => {
         const m = msg('m1', provider, model);
         m.extra.usage = { prompt_tokens: 300000, completion_tokens: 200, total_tokens: 300200 };
         const h = await harness({ compiled, bubble, rows: [m] });
         try {
           await h.click();
-          expect(h.root().querySelector('.tr-title').textContent).toBe(`${inferred} · ${model}`);
+          expect(h.root().querySelector('.tr-title').textContent).toBe(`${provider} · ${model}`);
           h.root().querySelector('[name="preset"]').value = model;
           await h.click('[data-act="load-preset"]');
           await h.click('[data-act="save"]');
-          expect(h.root().querySelector('.tr-tier').textContent).toBe(`장문 요금 적용: 입력 300,000 > ${threshold.toLocaleString()}토큰`);
+          expect(h.root().querySelector('.tr-tier').textContent).toBe(`장문 요금 적용: 요청 입력 ${threshold.toLocaleString()}토큰 초과`);
           expect(h.root().querySelector('.tr-total').textContent).toContain(`USD ${total}`);
-          expect(h.writes.at(-1).value.config.profiles[`${inferred}::${model}`]).toBeTruthy();
+          expect(h.writes.at(-1).value.config.profiles[`${provider}::${model}`]).toBeTruthy();
           expect(h.net).toHaveLength(0);
         } finally { await h.stop(); }
       });
@@ -204,8 +204,8 @@ for (const compiled of [false, true]) {
 }
 
 test('conversation checkbox remains effective and has original error text', async () => {
-  const h = await harness({ bubble: true, sources: { conversationPeek: false } });
-  try { await h.click(); expect(h.root().textContent).toContain('대화모드 Peek Prompt 조회가 꺼져 있습니다'); }
+  const h = await harness({ bubble: true, sources: { metadata: false, conversationPeek: false } });
+  try { await h.click(); expect(h.root().textContent).toContain('현재 응답의 저장된 사용량을 확인하지 못했습니다.'); }
   finally { await h.stop(); }
 });
 
@@ -236,9 +236,9 @@ test('native cache deduction stays zero even with a saved subtract-both profile'
 });
 
 test('RP source controls, missing usage, swipes and chat switching keep original flows', async () => {
-  const h = await harness({ sources: { rpScreen: false, rpPeekFallback: false } });
+  const h = await harness({ sources: { metadata: false, rpScreen: false, rpPeekFallback: false } });
   try {
-    await h.click(); expect(h.root().textContent).toContain('화면에서 모델·토큰 정보를 찾지 못했습니다');
+    await h.click(); expect(h.root().textContent).toContain('현재 응답의 저장된 사용량을 확인하지 못했습니다.');
     await h.click('[data-act="settings"]');
     h.root().querySelector('[name="rpPeekFallback"]').checked = true;
     await h.click('[data-act="save-sources"]'); await h.click('[data-act="close"]'); await h.click();
@@ -536,6 +536,66 @@ for (const compiled of [false, true]) {
       panel.hidden = false;
       await h.click('[data-hub="refresh"]');
       expect(h.win.getComputedStyle(note).display).toBe('none');
+    } finally { await h.stop(); }
+  });
+}
+
+for (const compiled of [false, true]) {
+  test(`dated official receipt, metadata preference and fixed/preset saves: ${compiled ? 'dist' : 'source'}`, async () => {
+    const m = msg('m1', 'anthropic', 'claude-sonnet-5-5');
+    m.send_date = Date.parse('2026-10-06T23:59:59.999Z');
+    m.extra.usage = { prompt_tokens: 1000000, completion_tokens: 0, total_tokens: 1000000,
+      provider_raw: { cache_read_input_tokens: 1000000 } };
+    const h = await harness({ compiled, bubble: true, rows: [m], sources: { rpScreen: false, conversationPeek: false } });
+    try {
+      await h.click();
+      expect(h.root().querySelector('.tr-total').textContent).toContain('USD 0.2000');
+      await h.click('[data-act="save"]');
+      expect(h.writes.at(-1).value.config.profiles['anthropic::claude-sonnet-5-5'].pricingMode).toBe('preset');
+      m.swipe_id = 1; m.swipe_dates = [m.send_date, Date.parse('2026-10-07T00:00:00Z')];
+      h.events.get('MESSAGE_SWIPED')({ chatId: 'chat1', messageId: 'm1' }); await tick();
+      expect(h.root().hidden).toBe(true); await h.click();
+      expect(h.root().querySelector('.tr-total').textContent).toContain('USD 0.1000');
+      h.root().querySelector('[name="read"]').value = '3'; await h.click('[data-act="save"]');
+      expect(h.writes.at(-1).value.config.profiles['anthropic::claude-sonnet-5-5'].pricingMode).toBe('fixed');
+      expect(h.root().querySelector('.tr-total').textContent).toContain('USD 3.0000');
+      expect(h.net).toHaveLength(0);
+    } finally { await h.stop(); }
+  });
+
+  test(`unknown hub and message totals never render zero; turn-only remains usable: ${compiled ? 'dist' : 'source'}`, async () => {
+    const r = { v: 1, reportId: 'test-report', userId: 'test-user', chatId: 'chat1', extensionId: 'test_extension',
+      feature: 'test feature', model: 'unknown-model', provider: 'custom',
+      usage: { prompt: 1000, completion: 200, total: 1200 }, at: new Date().toISOString() };
+    const h = await harness({ compiled, rows: [msg('m1', 'custom', 'unknown-model')], hubState: { reports: [r] } });
+    const field = key => h.drawerRoot.querySelector(`[data-hub="${key}"]`);
+    try {
+      await h.click(); expect(h.root().querySelector('.tr-total').textContent).toContain('—');
+      await h.openHub();
+      expect(field('summary').textContent).toContain('단가 미확인');
+      expect(field('summary').textContent).not.toContain('0.000');
+      field('price').value = '0.5'; await h.click('[data-hub="save-turn"]');
+      expect(field('summary').textContent).toContain('단가 미확인');
+      expect(h.root().querySelector('.lv-turn-line').textContent).toContain('적용 합계 단가 미확인');
+      field('only').checked = true; await h.click('[data-hub="save-turn"]');
+      expect(field('summary').textContent).toContain('USD 0.5000');
+      expect(h.root().querySelector('.lv-turn-line').textContent).toContain('적용 합계 USD 0.5000');
+    } finally { await h.stop(); }
+  });
+
+  test(`host busy state suppresses receipt and swipe changes close stale display: ${compiled ? 'dist' : 'source'}`, async () => {
+    const h = await harness({ compiled });
+    try {
+      h.card.setAttribute('aria-busy', 'true'); await tick(); await h.click();
+      expect(h.root().textContent).toContain('응답 생성이 끝난 후 조회해 주세요');
+      h.card.removeAttribute('aria-busy'); await tick(); await h.click();
+      expect(h.root().querySelector('.tr-total')).toBeTruthy();
+      h.rows[0].swipe_id = 1;
+      h.rows[0].extra.usageBySwipe = [h.rows[0].extra.usage, null];
+      h.rows[0].extra.generationMetricsBySwipe = [h.rows[0].extra.generationMetrics, null];
+      h.events.get('MESSAGE_SWIPED')({ chatId: 'chat1', messageId: 'm1' }); await tick(); await h.click();
+      expect(h.root().querySelector('.tr-total')).toBeNull();
+      expect(h.root().textContent).toContain('현재 응답의 저장된 사용량을 확인하지 못했습니다');
     } finally { await h.stop(); }
   });
 }

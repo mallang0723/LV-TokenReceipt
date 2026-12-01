@@ -7,8 +7,8 @@ export const PATCHES = [
   },
   {
     id: 'screen-usage',
-    anchor: 'usage=usageFromScreen(messageElement);',
-    replacement: 'usage=await marinara.receipt.screenUsage(messageElement,inferProvider);',
+    anchor: '      const screen=!isConversation?usageFromScreen(messageElement):null;',
+    replacement: '      if(sources.metadata||(!isConversation&&sources.rpScreen)||(isConversation?sources.conversationPeek:sources.rpPeekFallback)) await marinara.receipt.prepare(messageElement);\n      const screen=!isConversation?marinara.receipt.screenUsage(messageElement):null;',
   },
   {
     id: 'swipe-metadata-invalidation',
@@ -16,32 +16,26 @@ export const PATCHES = [
     replacement: '    if(marinara.receipt.consumeRevision(chatId)) chatMessageCaches.delete(chatId);\n    let cache=chatMessageCaches.get(chatId);',
   },
   {
-    id: 'lumiverse-cache-ttl-note',
-    anchor: '실제 TTL은 Marinara의 Anthropic 연결 설정에서 별도로 선택합니다.',
-    replacement: '실제 TTL은 루미버스의 Anthropic 연결 설정에서 프롬프트 캐싱을 켠 뒤 별도로 선택합니다.',
-  },
-  {
     id: 'gemini-native-cache-read-display',
-    anchor: '${c.read.toLocaleString()} tok</span><b>${money(c.parts.read,currency)}',
-    replacement: '${g.geminiDirectApi===true?"미확인":c.read.toLocaleString()+" tok"}</span><b>${g.geminiDirectApi===true?"미확인":money(c.parts.read,currency)}',
+    anchor: '${c.read.toLocaleString()} tok</span><b>${moneyOrUnknown(c.parts.read)}',
+    replacement: '${g.geminiDirectApi===true?"미확인":c.read.toLocaleString()+" tok"}</span><b>${g.geminiDirectApi===true?"미확인":moneyOrUnknown(c.parts.read)}',
   },
   {
     id: 'gemini-native-cache-write-display',
-    anchor: '${c.write.toLocaleString()} tok</span><b>${money(c.parts.write,currency)}',
-    replacement: '${g.geminiDirectApi===true?"미확인":c.write.toLocaleString()+" tok"}</span><b>${g.geminiDirectApi===true?"미확인":money(c.parts.write,currency)}',
+    anchor: '${c.write.toLocaleString()} tok</span><b>${moneyOrUnknown(c.parts.write)}',
+    replacement: '${g.geminiDirectApi===true?"미확인":c.write.toLocaleString()+" tok"}</span><b>${g.geminiDirectApi===true?"미확인":moneyOrUnknown(c.parts.write)}',
   },
   {
     id: 'pricing-bridge',
     anchor: '    updateAllFx(false).catch(()=>{});',
-    replacement: `    marinara.receipt.pricing?.({compute,profileFor,currentPreset,effectivePreset,profileCurrency,money,won,supportsFx,inferProvider,
-      profiles:()=>Object.entries(cfg.profiles||{}).map(([key,p])=>({key,currency:profileCurrency(p)})),
-      hasProfile:g=>Object.keys(cfg.profiles||{}).some(key=>key.endsWith('::'+g.model))});
+    replacement: `    marinara.receipt.pricing?.({compute,profileFor,currentPreset,effectivePreset,profileCurrency,money,won,supportsFx,
+      profiles:()=>Object.entries(cfg.profiles||{}).map(([key,p])=>({key,currency:profileCurrency(p)}))});
     updateAllFx(false).catch(()=>{});`,
   },
   {
     id: 'receipt-inline',
     anchor: "    const selectedPreset=()=>PRESETS.find(item=>item.id===body.querySelector('[name=preset]').value);",
-    replacement: "    marinara.receipt.rendered?.(g,{total:c.total,currency},body);\n    const selectedPreset=()=>PRESETS.find(item=>item.id===body.querySelector('[name=preset]').value);",
+    replacement: "    marinara.receipt.rendered?.(g,{total:configured?c.total:null,currency},body);\n    const selectedPreset=()=>PRESETS.find(item=>item.id===body.querySelector('[name=preset]').value);",
   },
 
 ];

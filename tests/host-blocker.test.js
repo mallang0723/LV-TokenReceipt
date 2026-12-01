@@ -1,27 +1,13 @@
 import { test, expect } from 'bun:test';
-import { execFileSync } from 'node:child_process';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
-import { runInNewContext } from 'node:vm';
+import { mapUsage } from '../src/usage.js';
 
-test('v1.2.5 Google parser loses receipt counters even for successful responses', () => {
-  const source = execFileSync('git', ['-C', process.env.LUMIVERSE_SOURCE || join(homedir(), 'Lumiverse'),
-    'show', 'v1.2.5:src/llm/providers/google-response.ts'], { encoding: 'utf8' });
-  const code = new Bun.Transpiler({ loader: 'ts' }).transformSync(source)
-    .replace(/^import .*;\n/gm, '').replace(/export\s*\{[^}]*\};?/g, '').replace(/\bexport /g, '');
-  const parse = runInNewContext(code + '\nparseGoogleResponse;', {
-    throwIfProviderError() {}, describeGenerationStop: () => null,
-  });
-  const response = cached => ({
-    candidates: [{ content: { parts: [{ text: 'answer' }] }, finishReason: 'STOP' }],
-    usageMetadata: {
-      promptTokenCount: 1000, candidatesTokenCount: 200, totalTokenCount: 1700,
-      cachedContentTokenCount: cached, thoughtsTokenCount: 500,
-    },
-  });
-  const cached = parse(response(800), 'google', false);
-  const uncached = parse(response(0), 'google', false);
-  expect(cached.usage).toEqual({ prompt_tokens: 1000, completion_tokens: 200, total_tokens: 1700 });
-  expect(cached.usage).toEqual(uncached.usage);
-  expect(cached.usage.provider_raw).toBeUndefined();
+// A saved host-shaped record, not an execution of an external host parser.
+test('native saved counters cannot distinguish cached input; retain unknown cache', () => {
+  const saved = { extra: { generationMetrics: { model: 'gemini-4-carbon', provider: 'google' },
+    usage: { prompt_tokens: 1000, completion_tokens: 200, total_tokens: 1700 } } };
+  const g = mapUsage(saved);
+  expect(g.tokensPrompt).toBe(1000);
+  expect(g.tokensCachedPrompt).toBe(0);
+  expect(g.notes.join(' ')).toContain('캐시 토큰 미확인');
+  expect(g.tokensReasoning).toBe(500);
 });

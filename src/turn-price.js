@@ -8,5 +8,5 @@ export function withTurn(tokenCost, setting) {
   const { price, only } = turnSetting(setting);
   const enabled = price !== null;
   return { tokenCost, turnCost: enabled ? price : 0, enabled, only: enabled && only,
-    total: (enabled && only ? 0 : tokenCost) + (enabled ? price : 0) };
+    total: tokenCost === null && !(enabled && only) ? null : (enabled && only ? 0 : tokenCost) + (enabled ? price : 0) };
 }

@@ -7,6 +7,7 @@ export function messageSource(ctx, fetchImpl, now = Date.now) {
   const signatures = new Map();
   let revisionPending = false;
   let stopped = false;
+  let epoch = 0;
   const controllers = new Set();
   const chat = () => ctx.getActiveChat().chatId || null;
   let lastChat = chat();
@@ -54,6 +55,7 @@ export function messageSource(ctx, fetchImpl, now = Date.now) {
     throw new Error('메시지가 변경되었거나 삭제되었습니다. 다시 열어 주세요.');
   }
   async function read(chatId, id, index, signal) {
+    const startedAt = epoch;
     if (!chatId || chatId !== chat() || stopped) throw new DOMException('Aborted', 'AbortError');
     const live = recent().find(m => m.id === id);
     if (live) return remember(live);
@@ -71,8 +73,8 @@ export function messageSource(ctx, fetchImpl, now = Date.now) {
       if (cache.size > 50) cache.delete(cache.keys().next().value);
     }
     const value = await entry.promise;
-    if (signal?.aborted || chat() !== chatId || stopped) throw new DOMException('Aborted', 'AbortError');
-    return value;
+    if (signal?.aborted || chat() !== chatId || stopped || epoch !== startedAt) throw new DOMException('Aborted', 'AbortError');
+    return recent().find(m => m.id === id) || value;
   }
   return {
     chat, recent,
@@ -81,10 +83,10 @@ export function messageSource(ctx, fetchImpl, now = Date.now) {
     metadata(selected) {
       const rows = recent().filter(m => m.id !== selected?.id).slice(-(LIMIT - 1));
       if (selected?.chat_id === chat()) rows.push(selected);
-      return rows.map(m => ({ id: m.id, createdAt: createdAt(m), extra: { generationInfo: mapUsage(m) } }));
+      return rows.map(m => ({ id: m.id, activeSwipeIndex: m.swipe_id ?? 0, createdAt: createdAt(m), extra: { generationInfo: mapUsage(m) } }));
     },
     consumeRevision() { const changed = revisionPending; revisionPending = false; return changed; },
-    invalidate() { cache.clear(); signatures.clear(); revisionPending = true; },
+    invalidate() { epoch++; cache.clear(); signatures.clear(); revisionPending = true; },
     dispose() { stopped = true; for (const c of controllers) c.abort(); cache.clear(); signatures.clear(); },
   };
 }

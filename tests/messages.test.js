@@ -72,3 +72,17 @@ test('in-flight reads stay shared and TTL starts when the response finishes', as
     clock = 30000; await source.read('chat1', 'm1', 2); expect(calls).toBe(1);
   } finally { source.dispose(); }
 });
+
+test('invalidation rejects a pending old-swipe response even within the same chat', async () => {
+  let resolve;
+  const source = messageSource({ getActiveChat: () => ({ chatId: 'chat1' }), messages: { getRecent: () => [] } },
+    () => new Promise(r => { resolve = r; }));
+  try {
+    const pending = source.read('chat1', 'm1', 2);
+    source.invalidate();
+    resolve(new Response(JSON.stringify({ data: [row(1)], total: 1 })));
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    const selected = { ...row(1), swipe_id: 2 };
+    expect(source.metadata(selected)[0].activeSwipeIndex).toBe(2);
+  } finally { source.dispose(); }
+});

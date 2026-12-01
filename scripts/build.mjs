@@ -10,7 +10,7 @@ for (const [entry, target] of [['frontend', 'browser'], ['backend', 'bun']]) {
     plugins: [{ name: 'original-receipt', setup(builder) {
       builder.onResolve({ filter: /^original-receipt$/ }, () => ({ path: 'receipt', namespace: 'original' }));
       builder.onLoad({ filter: /.*/, namespace: 'original' }, async () => ({
-        contents: `export default ${JSON.stringify(await Bun.file(`${VENDOR}/presets.js`).text() + '\n' + applyPatches(await Bun.file(`${VENDOR}/extension.js`).text()))};`,
+        contents: `export default ${JSON.stringify(await Bun.file(`${VENDOR}/presets.js`).text() + '\n' + await Bun.file(`${VENDOR}/calculator.js`).text() + '\n' + applyPatches(await Bun.file(`${VENDOR}/extension.js`).text()))};`,
         loader: 'js',
       }));
     } }],

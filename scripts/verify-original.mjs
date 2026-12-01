@@ -6,9 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { PATCHES, applyPatches } from './patches.mjs';
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
-export const COMMIT = '6208dccbed669b417e4160675d486a02645895c8';
-export const VENDOR = 'src/vendor/token-cost-receipt-3.1.0';
-export const PINS = JSON.parse(readFileSync(new URL('./original-pins.json', import.meta.url), 'utf8'));
+export const VENDOR = 'src/vendor/token-cost-receipt-3.2.3';
+const manifest = JSON.parse(readFileSync(new URL('./original-pins.json', import.meta.url), 'utf8'));
+export const COMMIT = manifest.commit;
+export const PINS = manifest.files;
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const walk = dir => readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
   entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]);
@@ -16,6 +17,12 @@ const walk = dir => readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
 export function verify(root = ROOT, upstream = process.env.UPSTREAM_RECEIPT || join(dirname(root.replace(/\/$/, '')), 'token-cost-receipt-src')) {
   const problems = [];
   const base = join(root, VENDOR);
+  // Repository instruction files are not distributed extension assets.
+  try {
+    const upstreamFiles = execFileSync('git', ['-C', upstream, 'ls-tree', '-r', '--name-only', COMMIT], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+      .trim().split('\n').filter(file => !['AGENTS.md', 'CLAUDE.md', 'GEMINI.md'].includes(file));
+    if (JSON.stringify(upstreamFiles.sort()) !== JSON.stringify(Object.keys(PINS).sort())) problems.push('upstream asset inventory differs from pins');
+  } catch { problems.push('upstream asset inventory unavailable'); }
   let identical = 0;
   let comparedWithGit = 0;
   try {
