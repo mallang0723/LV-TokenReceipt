@@ -1,4 +1,4 @@
-# Token Cost Receipt 3.2.3 → 3.2.3-lv.1-v3 동등성 표
+# Token Cost Receipt 3.2.3 → 3.2.3-lv.1 동등성 표
 
 ## 없음 · 대역 (먼저 확인)
 

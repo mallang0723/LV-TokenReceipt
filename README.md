@@ -2,7 +2,7 @@
 
 Unofficial Lumiverse/Spindle port of [minikkeuen/Marinara-token-cost-receipt](https://github.com/minikkeuen/Marinara-token-cost-receipt), original **3.2.3**, commit `3ffcf613f8b26cba82bbd60323bc2871229328d1`.
 
-Port version: **3.2.3-lv.1-v3**. Minimum Lumiverse: **1.2.5**.
+Port version: **3.2.3-lv.1**. Minimum Lumiverse: **1.2.5**.
 
 The original receipt, help, source settings, model prices, 48 dated presets, exchange rates and pricing rules run from the preserved original source. The receipt icon appears in each assistant message footer. Both displays prefer stored metadata. Minimal display uses RP fallback settings; bubble display uses the conversation Peek fallback setting. The backend stores per-user settings and cooperative extension usage reports; the frontend adapts saved usage and runs the original UI. No new model requests are made.
 
@@ -53,7 +53,7 @@ Host/browser QA passed receipt checks 1–6 on Lumiverse 1.3.0 on 2026-12-01. Ho
 
 Original author: **minikkeuen**. License: original [AGPL-3.0](LICENSE). Pricing presets are preserved source data, not an independent price update.
 
-## 변경 이력 — 3.2.3-lv.1-v3
+## 변경 이력 — 3.2.3-lv.1
 
 - RP 화면 정보는 원작대로 화면 출력 토큰만 계산하며 추론 추정 안내를 표시하지 않습니다. 공급자·추론 미확인 경고와 Gemini 캐시 미확인 표시는 유지합니다.
 - 전체 변경 이력은 [CHANGELOG](CHANGELOG.md)를 참고하세요.
