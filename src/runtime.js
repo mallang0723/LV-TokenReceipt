@@ -132,7 +132,10 @@ export function mount(ctx, original, win = window) {
     currentChatId: source.chat,
     consumeRevision: () => source.consumeRevision(),
     prepare: element => select(element),
-    screenUsage: () => selected && mapUsage(selected),
+    screenUsage: () => {
+      const usage = selected && mapUsage(selected);
+      return usage ? { ...usage, provider: 'unknown', providerInferred: true } : null;
+    },
   };
   async function route(input, init = {}) {
     if (stopped) throw new DOMException('Aborted', 'AbortError');

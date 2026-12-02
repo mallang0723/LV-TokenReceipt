@@ -541,6 +541,29 @@ for (const compiled of [false, true]) {
 }
 
 for (const compiled of [false, true]) {
+  for (const screenOnly of [true, false]) {
+    test(`RP provider and warning with ${screenOnly ? 'screen info only' : 'default settings'}: ${compiled ? 'dist' : 'source'}`, async () => {
+      const h = await harness({ compiled,
+        sources: screenOnly ? { metadata: false, rpScreen: true, rpPeekFallback: false } : undefined });
+      const provider = screenOnly ? 'unknown' : 'google';
+      const warning = '화면 정보 기반 · 실제 공급자 및 추론 토큰 미확인';
+      try {
+        await h.click();
+        expect(h.root().querySelector('.tr-title').textContent).toBe(`${provider} · gemini-4-argon`);
+        expect(h.root().textContent.includes(warning)).toBe(screenOnly);
+        await h.click('[data-act="save"]');
+        expect(Object.keys(h.writes.at(-1).value.config.profiles)).toEqual([`${provider}::gemini-4-argon`]);
+        expect(h.root().textContent.includes(warning)).toBe(screenOnly);
+        await h.click('[data-act="settings"]');
+        expect(h.root().querySelector('[name="metadata"]').checked).toBe(!screenOnly);
+        expect(h.root().querySelector('[name="rpScreen"]').checked).toBe(true);
+        expect(h.root().querySelector('[name="rpPeekFallback"]').checked).toBe(false);
+        expect(h.root().querySelector('[name="conversationPeek"]').checked).toBe(true);
+        expect(h.net).toHaveLength(0);
+      } finally { await h.stop(); }
+    });
+  }
+
   test(`dated official receipt, metadata preference and fixed/preset saves: ${compiled ? 'dist' : 'source'}`, async () => {
     const m = msg('m1', 'anthropic', 'claude-sonnet-5-5');
     m.send_date = Date.parse('2026-10-06T23:59:59.999Z');
