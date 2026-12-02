@@ -1,24 +1,24 @@
-# Token Cost Receipt 3.2.3 → 3.2.3-lv.1-v2 동등성 표
+# Token Cost Receipt 3.2.3 → 3.2.3-lv.1-v3 동등성 표
 
 ## 없음 · 대역 (먼저 확인)
 
 | 기능 | 상태 | 구현·한계 |
 |---|---|---|
 | Gemini native 실제 캐시 읽기·쓰기 | 대역 | 저장 카운터로 확인할 수 없어 0원으로 확정하지 않습니다. 토큰/금액 칸은 「미확인」이며 캐시 차감 없이 계산합니다. Google 및 Vertex Gemini native에 적용합니다. 원작 계산·화면 코드는 보존하고 표시만 앵커로 연결합니다. 유지보수자 승인 2026-12-02. |
-| Gemini native 실제 thinking 카운터 | 대역 | 양수인 `total − prompt − completion`만 추정값으로 전달하고 안내합니다. 호환 연결은 저장 raw reasoning을 보존하고 출력에 이중 합산하지 않습니다. 유지보수자 승인 2026-12-02. |
+| Gemini native 실제 thinking 카운터 | 대역 | 저장 usage 경로는 양수인 `total − prompt − completion`만 추정값으로 전달하고 안내합니다. RP 화면 경로는 원작대로 추론 합산·추정 안내를 제외합니다. 호환 연결은 저장 raw reasoning을 보존하고 출력에 이중 합산하지 않습니다. 유지보수자 승인 2026-12-02. |
 | Marinara 메시지 metadata / Peek API | 대역 | Lumiverse의 저장 usage와 generationMetrics를 원작 generationInfo로 변환합니다. 최근 50개, tail 50개 및 최대 24회 단일 행 탐색만 사용합니다. Peek는 저장 usage 대역이며 prompt·전체 대화를 조회하지 않습니다. 원작 metadata 우선/옵션/15초 캐시/Peek 재시도 제한을 삭제하지 않습니다. 유지보수자 승인 2026-12-02. |
 | 화면 토큰·활성 Swipe·생성 상태 | 대역 | 원작 DOM 파서는 그대로 있습니다. 어댑터가 host 저장 usage와 swipe_id를 facade로 연결하고, host가 제공하는 aria-busy를 전달합니다. host 이벤트·revision 변경과 늦은 응답도 차단합니다. 원작의 화면 카운터 불일치 및 busy guards는 남아 있으며 host가 제공하지 않는 독립 화면 증거를 만들지 않습니다. 유지보수자 승인 2026-12-02. |
 | 요청별 장문 입력·누적 요청 수·처리 등급 | 대역 | generationMetrics의 tokensLastRequestInput/requestCount/serviceTier가 있을 때만 전달합니다. 없는 값은 추정하지 않습니다. v1 확장 보고에는 해당 필드가 없습니다. 원작 요청 수·처리 등급·장문 로직은 그대로 보존합니다. 유지보수자 승인 2026-12-02. |
 | 실제 Swipe 호출 시각 / 전체 청구 내역 | 없음 | swipe_dates가 제공되면 사용하고, 없으면 메시지 작성 시각을 사용합니다. 원작 대체 응답/현재 시각 추정 경고를 보존합니다. API 청구 내역을 가져오거나 생성 요청을 추가하지 않습니다. 유지보수자 승인 2026-12-02. |
 | 실제 API 캐시 보관 시간 | 없음 | 5m/1h/30m/12h 계산용 선택은 모두 보존합니다. 실제 보관 시간은 알 수 없는 경우가 있으며 원작 안내를 유지합니다. 유지보수자 승인 2026-12-02. |
-| 실호스트·실브라우저 확인 | 있음 | the maintainer 제공 기록: 로컬 Lumiverse 1.3.0 서버에서 실호스트·실브라우저 QA 통과(영수증 항목 1–6, 2026-12-01). 이번 v2 실행에서는 재실행하지 않았으며 자동 시험 결과와 구분합니다. |
-| RP 화면 정보 공급자 결정 | 원작대로 복원 | 저장된 사용량 우선 끔 + RP 화면 켬이면 `screenUsage`의 provider는 `unknown`, providerInferred는 true입니다. 원작 「화면 정보 기반 · 실제 공급자 및 추론 토큰 미확인」 경고를 표시합니다. 기본 metadata 우선 및 저장/Peek 공급자는 유지합니다. 유지보수자 승인 2026-12-02. |
+| 실호스트·실브라우저 확인 | 있음 | Lumiverse 1.3.0 실호스트·실브라우저 QA 통과(영수증 항목 1–6, 2026-12-01). source/dist 자동 시험과 별도 검증 범위입니다. |
+| RP 화면 정보 공급자·출력·추론 | 원작대로 | 저장된 사용량 우선 끔 + RP 화면 켬이면 `screenUsage`의 provider는 `unknown`, providerInferred는 true입니다. 원작 「화면 정보 기반 · 실제 공급자 및 추론 토큰 미확인」 경고를 표시합니다. `tokensReasoning`·`geminiDirectApi`·추론 안내는 전달하지 않아 입력 1000 / 출력 200 / 전체 1700도 출력 200으로 계산합니다. Gemini 캐시 「미확인」은 계산과 별개인 `geminiCacheUnknown` 표시 플래그로 유지합니다. 기본 metadata 우선 및 저장/Peek 공급자는 유지합니다. 유지보수자 승인 2026-12-02. |
 
 ## 원본 보존
 
 원작: [minikkeuen/Marinara-token-cost-receipt](https://github.com/minikkeuen/Marinara-token-cost-receipt), 3.2.3, 커밋 `3ffcf613f8b26cba82bbd60323bc2871229328d1`. 비공식 Lumiverse 포트, AGPL-3.0.
 
-`src/vendor/token-cost-receipt-3.2.3/`의 26개 자산은 커밋과 바이트 동일합니다. calculator.js, CHANGELOG.md, CJS 시험 8개, README 2개, PRICING-SOURCES, manifest, LICENSE, 이미지 8개, presets.js, extension.js, .gitignore를 포함합니다. 기존 배포 범위와 같이 저장소 작업 지침 3파일은 확장 자산에서 제외합니다. vendor에는 수정된 파일을 쓰지 않습니다. 빌드 사본에만 아래 7개 앵커를 적용합니다.
+`src/vendor/token-cost-receipt-3.2.3/`의 26개 자산은 커밋과 바이트 동일합니다. calculator.js, CHANGELOG.md, CJS 시험 8개, README 2개, PRICING-SOURCES, manifest, LICENSE, 이미지 8개, presets.js, extension.js, .gitignore를 포함합니다. vendor에는 수정된 파일을 쓰지 않습니다. 빌드 사본에만 아래 7개 앵커를 적용합니다.
 
 `verify:original`은 upstream 트리와 핀의 자산 목록, vendor 전체 파일 목록, SHA-256, `git show` 바이트, 루트 LICENSE 및 앵커 유일성을 검사합니다. 원본 clone이 없으면 실패합니다. package pretest와 원본 시험 모두 이 검사를 실행합니다. 런타임 로드 순서는 **presets.js → calculator.js → extension.js**입니다.
 
@@ -84,7 +84,7 @@
 
 | # | 원작 기능 | Lumiverse 상태 | 원작 근거 |
 |---|---|---|---|
-| 52 | RP 화면 title에서 모델·input/output·cache hit/write 파싱 | 대역 | `usageFromScreen` 원본 보존; 어댑터는 저장 usage를 화면 입력으로 연결, provider=unknown 및 원작 경고 복원 유지보수자 승인 2026-12-02. |
+| 52 | RP 화면 title에서 모델·input/output·cache hit/write 파싱 | 대역 | `usageFromScreen` 원본 보존; 어댑터는 저장 usage를 화면 입력으로 연결, provider=unknown 및 원작 경고 유지, 추론 합산·안내 없이 화면 출력만 계산(원작대로) 유지보수자 승인 2026-12-02. |
 | 53 | 저장 metadata 우선, 없으면 RP 화면, 실패 시 설정에 따른 Peek 보완 | 대역 | `openReceipt`; metadata 기본 켬, RP 화면 켬, RP Peek 끔 유지 유지보수자 승인 2026-12-02. |
 | 54 | 대화모드는 metadata 우선, 없으면 설정에 따라 클릭한 메시지 Peek 보완 | 대역 | `usageFromPeek`; metadata 캐시 기간 중 메시지별 최대 1회, 실패도 재시도 제한 유지보수자 승인 2026-12-02. |
 | 55 | 클릭 시 metadata 조회, DOM 변화로 메시지 네트워크 요청 안 함 | 대역 | `loadChatMessageMetadata` / observer; 최근 50개·tail 50개·최대 24회 단일 행 조회 유지보수자 승인 2026-12-02. |
@@ -92,7 +92,7 @@
 | 57 | 채팅 전환·닫기·다른 메시지·DOM 분리/재사용·Swipe 변경 후 늦은 응답 무시 | 대역 | `receiptContextIsCurrent` / `metadataFor`; revision·epoch 및 생성 상태 guard 유지보수자 승인 2026-12-02. |
 | 58 | 이전 Peek 중단·닫기 중단·aria-busy 정리 | 대역 | `AbortController` 유지보수자 승인 2026-12-02. |
 | 59 | timestamp 초/밀리초/절대 날짜 파싱·시각 누락 fallback | 대역 | `parseAbsoluteTimestamp` 보존; `createdAt`은 host 숫자 시각을 ISO로 연결, 활성 swipe_dates → send_date → created_at, 누락 시 원작 현재 시각 경고 유지보수자 승인 2026-12-02. |
-| 60 | Google native thinking: 저장 추론 필드 사용 및 host 누락 카운터 보완 | 대역 | `normalizeUsage` / `src/usage.js`; 원작 completeGeminiUsage 대신 3.2.3 metadata 우선 경로, host는 양수 total − prompt − completion 추정 안내 유지보수자 승인 2026-12-02. |
+| 60 | Google native thinking: 저장 추론 필드 사용 및 host 누락 카운터 보완 | 대역 | `normalizeUsage` / `src/usage.js`; 원작 completeGeminiUsage 대신 3.2.3 metadata 우선 경로, host 저장 usage는 양수 total − prompt − completion 추정 안내, RP 화면은 추론 제외(원작대로) 유지보수자 승인 2026-12-02. |
 | 61 | OpenRouter·호환 API·Vertex 비Gemini에 Gemini thinking 추측 적용 안 함 | 대역 | `src/usage.js` / `normalizeUsage`; 호환 raw reasoning 보존·중복 합산 방지, Vertex Gemini native만 위 추정 적용 유지보수자 승인 2026-12-02. |
 | 62 | 일반 input 차감 3방식·0 하한·1M 단가 산식 | 있음 | `compute` |
 | 63 | 모델별 provider::model 프로필·공급자 격리·legacy 단가 호환 | 있음 | `profileFor` / `resolveProfile`; nonlegacy는 공급자 분리, 정확한 모델/별칭 및 충돌 없는 legacy만 복구 |
@@ -145,10 +145,10 @@
 | 패치 | 이전 앵커 → 3.2.3 앵커 / 처리 |
 |---|---|
 | active-chat | `return activeSidebarChatId()\|\|latestRequestedChatId();` 동일 |
-| screen-usage | `usage=usageFromScreen(messageElement);` → `const screen=!isConversation?usageFromScreen(messageElement):null;`. metadata 전에 선택 메시지를 제한 조회하고 저장 usage를 공급합니다. 옛 inferProvider 덮어쓰기는 제거합니다. 화면 입력은 provider=unknown 및 providerInferred=true로 원작 경고를 복원합니다. |
+| screen-usage | `usage=usageFromScreen(messageElement);` → `const screen=!isConversation?usageFromScreen(messageElement):null;`. metadata 전에 선택 메시지를 제한 조회하고 저장 usage를 공급합니다. 옛 inferProvider 덮어쓰기는 제거합니다. 화면 입력은 provider=unknown 및 providerInferred=true로 원작 경고를 유지하며 추론 필드·합산·안내를 제외합니다. |
 | swipe-metadata-invalidation | `let cache=chatMessageCaches.get(chatId);` 동일 |
-| gemini-native-cache-read-display | `${money(c.parts.read,currency)}` → `${moneyOrUnknown(c.parts.read)}`. 원작 미확인 가격 의미 보존. |
-| gemini-native-cache-write-display | `${money(c.parts.write,currency)}` → `${moneyOrUnknown(c.parts.write)}`. 원작 미확인 가격 의미 보존. |
+| gemini-native-cache-read-display | `${money(c.parts.read,currency)}` → `${moneyOrUnknown(c.parts.read)}`. 원작 미확인 가격 의미 보존. 화면 경로의 `geminiCacheUnknown`은 캐시 표시만 제어합니다. |
+| gemini-native-cache-write-display | `${money(c.parts.write,currency)}` → `${moneyOrUnknown(c.parts.write)}`. 원작 미확인 가격 의미 보존. 화면 경로의 `geminiCacheUnknown`은 캐시 표시만 제어합니다. |
 | pricing-bridge | `updateAllFx(false).catch(()=>{});` 동일. 옛 inferProvider/hasProfile 연결은 제거하고 원작 profileFor가 저장/자동/미확인을 결정합니다. |
 | receipt-inline | `const selectedPreset=()=>PRESETS.find(...)` 동일. 원작 가격 미확인일 때 null을 전달하여 추가 턴 합계가 0원으로 보이지 않게 합니다. |
 
@@ -209,7 +209,7 @@ ${c.read.toLocaleString()} tok</span><b>${moneyOrUnknown(c.parts.read)}
 After:
 
 ```js
-${g.geminiDirectApi===true?"미확인":c.read.toLocaleString()+" tok"}</span><b>${g.geminiDirectApi===true?"미확인":moneyOrUnknown(c.parts.read)}
+${(g.geminiDirectApi===true||g.geminiCacheUnknown===true)?"미확인":c.read.toLocaleString()+" tok"}</span><b>${(g.geminiDirectApi===true||g.geminiCacheUnknown===true)?"미확인":moneyOrUnknown(c.parts.read)}
 ```
 
 ### gemini-native-cache-write-display
@@ -223,7 +223,7 @@ ${c.write.toLocaleString()} tok</span><b>${moneyOrUnknown(c.parts.write)}
 After:
 
 ```js
-${g.geminiDirectApi===true?"미확인":c.write.toLocaleString()+" tok"}</span><b>${g.geminiDirectApi===true?"미확인":moneyOrUnknown(c.parts.write)}
+${(g.geminiDirectApi===true||g.geminiCacheUnknown===true)?"미확인":c.write.toLocaleString()+" tok"}</span><b>${(g.geminiDirectApi===true||g.geminiCacheUnknown===true)?"미확인":moneyOrUnknown(c.parts.write)}
 ```
 
 ### pricing-bridge
@@ -257,21 +257,14 @@ After:
     const selectedPreset=()=>PRESETS.find(item=>item.id===body.querySelector('[name=preset]').value);
 ```
 
-## 최종 검증 및 변경 파일
+## 검증 결과 및 범위
 
-- Bun 1.4.5, `bun run test` (pretest 포함): **148 통과 / 0 실패 / 2,951 assertions / 9 파일**. 원작 CJS **8 suite**는 수정 없이 각각 실행했습니다. suite 내부 assert는 Bun assertion 수에 포함되지 않습니다.
-- `verify:original`: **26 파일 / 바이트 동일 26 / 원작 commit 비교 26 / 활성 앵커 7 / 문제 0**. STOP 1개는 위 TTL 안내 패치입니다.
-- `bun run build`로 dist 두 파일을 생성했습니다. backend는 이전과 바이트 동일하며 frontend만 변경되었습니다. **`verify:dist` 통과**: 두 산출물의 메모리 재빌드 결과가 바이트 동일합니다.
-- v2 신규 회귀 4개: source/dist에서 RP 화면 전용 provider=unknown·원작 경고·저장 키 및 기본 metadata 공급자·조회 설정 유지 확인. 기존 회귀도 모두 통과: 저장 fixed, dated 공식 요율(경계 양쪽), 저장 preset/옛 snapshot, unknown/null, 턴 더하기/턴당만, 통화 분리, 현재/전체 채팅·시작/종료일, Gemini native 미확인, DeepSeek fixed/공휴일, metadata 우선, active Swipe와 pending 응답 무효화, busy state를 검증했습니다.
-- 네트워크·호스트 버전 잠금 추가·커밋 없음. 기존 minimum_lumiverse_version은 변경하지 않았습니다. 원작 저작자·라이선스 및 기존 원작 보존형 크레딧을 유지했습니다. package.json과 spindle.json의 author 필드는 변경하지 않았습니다. 새 코드·시험·문서에는 개인 식별 정보를 추가하지 않았습니다.
+- Bun **1.4.5**, `bun run test` (pretest 포함): **154 통과 / 0 실패 / 3,579 assertions / 9 파일**. 원작 CJS suite 내부 assert는 Bun assertion 수에 포함되지 않습니다.
 
-동등성 행 수(v1 → v2, 헤더·구분선 제외): **기능·차이·결정 25 → 106행**, 앵커 표 포함 **32 → 113행**. 원작 상세 인벤토리 **0 → 80행**을 복원했고, 기존 3.2.x 및 포트 기능 17행을 모두 유지했으며, 화면 공급자 결정 1행을 추가했습니다. 첫 차이 표의 대역 5개·없음 2개와 상세 표의 모든 대역 행에 「유지보수자 승인 2026-12-02」를 기록했습니다.
+- 원작 CJS **8 suite**와 source/dist DOM 회귀 시험을 실행합니다.
+- `verify:original` **통과**: **26개 자산**의 원작 commit 바이트 및 SHA-256이 동일하며 **7개 활성 앵커**, 문제 0개입니다.
+- `verify:dist` **통과**: frontend/backend의 메모리 재빌드 결과가 배포 파일과 바이트 동일합니다.
+- RP 화면 경로는 Google·Vertex Gemini·호환 연결에서 출력 200 유지, 추론 안내 부재, 캐시 미확인/측정된 0 구분, 저장·재계산·다시 열기를 source/dist로 검증합니다. 기본 metadata 경로는 출력 700 및 추론 500 안내를 유지합니다.
+- 저장 fixed, dated 공식 요율, 저장 preset/옛 snapshot, unknown/null, 턴 더하기/턴당만, 통화 분리, 현재/전체 채팅·기간, DeepSeek fixed/공휴일, metadata 우선, active Swipe와 pending 응답 무효화, busy state도 회귀 범위에 포함합니다.
 
-v2 변경 파일 7개:
-
-- `src/runtime.js`: 화면 공급자·경고 복원.
-- `tests/runtime.test.js`: 화면 전용 및 기본 설정의 source/dist 회귀.
-- `docs/token-cost-receipt-3.2.3-parity.md`: 전체 기능 행·결정·QA·검증 기록.
-- `package.json`, `spindle.json`: 3.2.3-lv.1-v2 버전.
-- `CHANGELOG.md`: 짧은 한국어 변경 이력.
-- `dist/frontend.js`: 어댑터 수정 재빌드. `dist/backend.js`는 재빌드 후 기존과 바이트 동일합니다.
+동등성 행 수(v2 → v3, 헤더·구분선 제외): **기능·차이·결정 106 → 106행**, 앵커 표 포함 **113 → 113행**. 원작 상세 인벤토리 **80행**과 3.2.x 및 포트 기능 **17행**을 유지합니다. 모든 대역·없음 행의 「유지보수자 승인 2026-12-02」 기록을 보존합니다.

@@ -127,14 +127,18 @@ export function mount(ctx, original, win = window) {
     pricing: value => hub.pricing(value),
     rendered: (usage, cost, body) => {
       const mapped = selected && mapUsage(selected);
-      hub.rendered({ ...usage, transportProvider: mapped?.transportProvider, notes: mapped?.notes }, cost, body);
+      hub.rendered({ ...usage, transportProvider: mapped?.transportProvider, notes: usage.notes ?? mapped?.notes }, cost, body);
     },
     currentChatId: source.chat,
     consumeRevision: () => source.consumeRevision(),
     prepare: element => select(element),
     screenUsage: () => {
       const usage = selected && mapUsage(selected);
-      return usage ? { ...usage, provider: 'unknown', providerInferred: true } : null;
+      if (!usage) return null;
+      const { tokensReasoning, geminiDirectApi, notes, ...screen } = usage;
+      return { ...screen, provider: 'unknown', providerInferred: true,
+        geminiCacheUnknown: geminiDirectApi === true,
+        notes: notes.filter(note => !note.startsWith('추론 ')) };
     },
   };
   async function route(input, init = {}) {

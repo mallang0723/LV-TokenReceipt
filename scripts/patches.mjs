@@ -18,12 +18,12 @@ export const PATCHES = [
   {
     id: 'gemini-native-cache-read-display',
     anchor: '${c.read.toLocaleString()} tok</span><b>${moneyOrUnknown(c.parts.read)}',
-    replacement: '${g.geminiDirectApi===true?"미확인":c.read.toLocaleString()+" tok"}</span><b>${g.geminiDirectApi===true?"미확인":moneyOrUnknown(c.parts.read)}',
+    replacement: '${(g.geminiDirectApi===true||g.geminiCacheUnknown===true)?"미확인":c.read.toLocaleString()+" tok"}</span><b>${(g.geminiDirectApi===true||g.geminiCacheUnknown===true)?"미확인":moneyOrUnknown(c.parts.read)}',
   },
   {
     id: 'gemini-native-cache-write-display',
     anchor: '${c.write.toLocaleString()} tok</span><b>${moneyOrUnknown(c.parts.write)}',
-    replacement: '${g.geminiDirectApi===true?"미확인":c.write.toLocaleString()+" tok"}</span><b>${g.geminiDirectApi===true?"미확인":moneyOrUnknown(c.parts.write)}',
+    replacement: '${(g.geminiDirectApi===true||g.geminiCacheUnknown===true)?"미확인":c.write.toLocaleString()+" tok"}</span><b>${(g.geminiDirectApi===true||g.geminiCacheUnknown===true)?"미확인":moneyOrUnknown(c.parts.write)}',
   },
   {
     id: 'pricing-bridge',

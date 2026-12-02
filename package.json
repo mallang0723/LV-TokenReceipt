@@ -1,6 +1,6 @@
 {
   "name": "lv-token-cost-receipt",
-  "version": "3.2.3-lv.1-v2",
+  "version": "3.2.3-lv.1-v3",
   "private": true,
   "packageManager": "bun@1.4.5",
   "type": "module",

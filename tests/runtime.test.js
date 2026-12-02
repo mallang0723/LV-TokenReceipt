@@ -551,6 +551,8 @@ for (const compiled of [false, true]) {
         await h.click();
         expect(h.root().querySelector('.tr-title').textContent).toBe(`${provider} · gemini-4-argon`);
         expect(h.root().textContent.includes(warning)).toBe(screenOnly);
+        expect(h.root().querySelectorAll('.tr-usage .tr-tokens')[3].textContent).toBe(`${screenOnly ? 200 : 700} tok`);
+        expect(h.root().querySelector('.lv-receipt-note').textContent.includes('추론 500 tok 추정')).toBe(!screenOnly);
         await h.click('[data-act="save"]');
         expect(Object.keys(h.writes.at(-1).value.config.profiles)).toEqual([`${provider}::gemini-4-argon`]);
         expect(h.root().textContent.includes(warning)).toBe(screenOnly);
@@ -561,6 +563,40 @@ for (const compiled of [false, true]) {
         expect(h.root().querySelector('[name="conversationPeek"]').checked).toBe(true);
         expect(h.net).toHaveLength(0);
       } finally { await h.stop(); }
+    });
+  }
+
+  for (const provider of ['google', 'google_vertex', 'openrouter']) {
+    test(`RP screen output excludes reasoning and preserves cache display for ${provider}: ${compiled ? 'dist' : 'source'}`, async () => {
+      for (const total of [1700, 1200]) {
+        const m = msg('m1', provider);
+        m.extra.usage.total_tokens = total;
+        m.extra.usage.provider_raw = { completion_tokens_details: { reasoning_tokens: 500 } };
+        const native = provider !== 'openrouter';
+        const h = await harness({ compiled, rows: [m],
+          sources: { metadata: false, rpScreen: true, rpPeekFallback: false } });
+        const checkReceipt = () => {
+          expect(h.root().querySelector('.tr-title').textContent).toBe('unknown · gemini-4-argon');
+          expect(h.root().textContent).toContain('화면 정보 기반 · 실제 공급자 및 추론 토큰 미확인');
+          const rows = h.root().querySelectorAll('.tr-usage');
+          expect(rows[0].querySelector('.tr-tokens').textContent).toBe('1,000 tok');
+          expect(rows[3].querySelector('.tr-tokens').textContent).toBe('200 tok');
+          for (const index of [1, 2]) {
+            expect(rows[index].querySelector('.tr-tokens').textContent).toBe(native ? '미확인' : '0 tok');
+            expect(rows[index].querySelector('b').textContent.includes('미확인')).toBe(native);
+          }
+          const note = h.root().querySelector('.lv-receipt-note');
+          expect(note?.textContent || '').not.toContain('추론');
+          if (native) expect(note.textContent).toContain('캐시 토큰 미확인');
+        };
+        try {
+          await h.click(); checkReceipt();
+          await h.click('[data-act="save"]'); checkReceipt();
+          await h.click('[data-act="close"]');
+          await h.click(); checkReceipt();
+          expect(h.net).toHaveLength(0);
+        } finally { await h.stop(); }
+      }
     });
   }
 

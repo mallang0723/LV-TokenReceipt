@@ -1,4 +1,4 @@
-# 확장 호출 사용량 허브 — 3.2.3-lv.1-v1
+# 확장 호출 사용량 허브 — 3.2.3-lv.1-v3
 
 Lumiverse 1.2.5의 협력형 mailbox로 구현했다. 원작 영수증과 별개인 서랍 탭 패널이며, 다른 확장의 생성을 가로채지 않는다. 생산자가 도우미를 붙여 보고한 호출만 집계한다.
 
@@ -8,7 +8,7 @@ Lumiverse 1.2.5의 협력형 mailbox로 구현했다. 원작 영수증과 별개
 - handler context의 `requesterExtensionId`는 호스트가 채우는 신뢰 가능한 **호출 확장 ID**다. 사용자 ID는 주어지지 않는다. pool은 전역 메모리에 있으며 재시작하면 등록/게시값이 사라진다(`src/spindle/shared-rpc-pool.service.ts`).
 - 수신 endpoint가 없으면 `read()`는 `is not registered` 오류로 거부된다. handler 응답 제한은 10초다(`src/spindle/worker-host.ts`, `SHARED_RPC_REQUEST_TIMEOUT_MS`).
 - `{requires: []}` 정책은 추가 권한 없이 읽기를 허용한다. 이것은 사용자 인증이나 호출 확장 allowlist를 대신하지 않는다.
-- 로컬 world archive 확장의 `src/adapter/interop.js`에서 확인한 패턴: 자신의 request channel에 sync → 상대 endpoint read → 상대가 requesterExtensionId allowlist 검사 → 호출자의 request를 read → nonce를 돌려주고 검증. 생산자는 호출을 직렬화해야 한다.
+- 호출 순서: 자신의 request channel에 sync → 상대 endpoint read → 상대가 requesterExtensionId allowlist 검사 → 호출자의 request를 read → nonce를 돌려주고 검증. 생산자는 호출을 직렬화해야 한다.
 - `generate.raw/quiet`는 `usage: {prompt_tokens, completion_tokens, total_tokens, provider_raw?}`를 반환하지만 model/provider는 포함하지 않는다. 생산자는 실제 생성에 사용한 모델·공급자를 별도로 전달해야 한다. 현재 선택된 연결로 과거 호출을 추측하면 안 된다.
 - Google native의 캐시 정보는 parser에서 유실된다(`src/llm/providers/google-response.ts`). Vertex native도 같은 방식으로 취급한다. Anthropic의 정규화 prompt에는 cache read/creation이 이미 포함되고 세부값은 `provider_raw`에 있다(`src/llm/providers/anthropic.ts:225`).
 
@@ -97,7 +97,7 @@ v1 보고 스키마는 그대로 유지합니다. 요청별 입력·요청 수·
 
 턴당 가격은 실제 transport provider와 정규화 모델별로 사용자 저장한다. 빈칸=null이면 꺼짐이며 체크 상태도 적용하지 않는다. 0은 유효한 가격이다. 적용 합계는 `턴당 가격 + 토큰 비용`, 「토큰 요금 대신 턴당만」을 켜면 `턴당 가격`이다. 각 메시지의 선택된 생성/스와이프와 각 확장 보고를 한 번의 호출로 간주한다. 생산자의 재시도·배치에 여러 청구가 생겼다면 청구 단위마다 서로 다른 reportId로 보고해야 한다.
 
-통화는 원작 모델 프로필/프리셋을 따르고 환율은 원작 저장 설정과 포맷 함수를 사용한다. 다른 통화끼리 원금 합산을 하지 않는다. 원작 DOM의 「턴 합계」는 보존된 토큰 합계다. v3의 `receipt-inline` 패치는 기존 렌더 훅을 원작 body 생성 직후로 옮겨 body를 전달한다. 어댑터가 「턴 합계」 바로 아래에 「턴당」「적용 합계」「원화 예상액」을 표시하며 단독 과금일 때 「토큰 요금 제외」를 명시한다. 작은 「턴당 가격 설정」 링크는 원작의 `[data-act="close"]` 버튼을 클릭하여 focus/aria/request 정리를 거친 다음 같은 서랍 탭을 연다. `companion-pointer` 패치는 v4에서 제거하여 서랍 첫 pointerdown도 원작처럼 팝업을 닫는다. 가격이 꺼져 있으면 줄과 링크를 DOM에 넣지 않고, 0은 설정된 값으로 취급한다. Gemini 캐시 미확인·추론 안내도 같은 훅에서 팝업 내부에 삽입한다. 별도 `.lv-turn-companion`은 제거했다. 원작의 위치/크기 CSS·placePanel·토큰 합계·가격표·계산식은 바꾸지 않는다.
+통화는 원작 모델 프로필/프리셋을 따르고 환율은 원작 저장 설정과 포맷 함수를 사용한다. 다른 통화끼리 원금 합산을 하지 않는다. 원작 DOM의 「턴 합계」는 보존된 토큰 합계다. `receipt-inline` 패치는 원작 body 생성 직후 렌더 훅에 body를 전달한다. 어댑터가 「턴 합계」 바로 아래에 「턴당」「적용 합계」「원화 예상액」을 표시하며 단독 과금일 때 「토큰 요금 제외」를 명시한다. 작은 「턴당 가격 설정」 링크는 원작의 `[data-act="close"]` 버튼을 클릭하여 focus/aria/request 정리를 거친 다음 같은 서랍 탭을 연다. 서랍 첫 pointerdown도 원작처럼 팝업을 닫는다. 가격이 꺼져 있으면 줄과 링크를 DOM에 넣지 않고, 0은 설정된 값으로 취급한다. Gemini 캐시 미확인 안내도 같은 훅에서 팝업 내부에 삽입한다. RP 화면 정보 경로는 추론 필드·합산·추정 안내를 제외하고 원작의 공급자·추론 미확인 경고를 표시한다. 별도 `.lv-turn-companion`은 제거했다. 원작의 위치/크기 CSS·placePanel·토큰 합계·가격표·계산식은 바꾸지 않는다.
 
 서랍을 열면 현재 채팅의 최근 50개 store 메시지 중 마지막으로 사용량이 있는 assistant(`is_user === false`, system 제외)의 모델을 먼저 넣고, 원작 저장 프로필·확장 보고·저장된 턴당 설정의 모델도 함께 표시한다. 현재 채팅을 벗어난 메시지나 사용자 메시지는 제외한다. 원작 `pricing-bridge`는 프로필의 키/통화 목록도 제공한다. 팝업을 한 번도 열지 않아도 모델 설정이 가능하며 메시지 본문·전체 채팅 다운로드는 하지 않는다.
 
@@ -123,4 +123,4 @@ await reportUsage(result, {
 
 확장 서랍의 「토큰 영수증」 탭과 입력창 메뉴의 「토큰 영수증」 항목으로 접근한다. `src/entries.js`는 `ctx.ui.registerDrawerTab({id: 'token-receipt', title: '토큰 영수증', shortName: '영수증', keywords: [...]})`의 root에 허브를 넣고 메뉴에서는 handle의 `activate()`를 호출한다. 한국어·영어 검색어를 등록한다. `onActivate()`로 사용량을 갱신하며 종료 시 구독 해제 후 메뉴·탭 handle을 destroy한다. 기능 탐지와 예외 처리를 적용하고 API가 없으면 고정 UI로 대체하지 않는다. 1.2.5와 1.3.0의 `frontend/src/lib/spindle/loader.ts`, `placement-helper.ts`에서 같은 계약을 확인했다. 현재 채팅/전체 채팅, 시작일/종료일(브라우저 현지 날짜)로 집계하며 전체 범위는 chatId 없는 보고도 포함한다. 확장·기능별 호출 수, 입력/출력/전체 토큰, 통화별 예상액, 턴당 부분, 캐시 미확인과 모델별 산정 근거를 표시한다. 새 보고는 열기/새로고침으로 읽는다.
 
-수신·중복·유효성·크기·사용자/세션 격리·보존·도우미 부재/직렬화·Gemini/Anthropic·턴당 계산을 자동 검증한다. source/dist DOM 시험에서 원작 가격·환율, 팝업 내부 추가 줄과 서랍 UI, 기간/채팅 필터, 통화 분리, 저장·재계산·종료 정리를 확인한다. 360/390/1280 폭의 source/dist DOM 시험에서 idle 고정 UI 부재, 허브가 drawer root 내부에 있음, 메뉴·탭·팝업 링크의 열기, 닫기·해제·API 부재를 확인한다. 우리 UI의 fixed/absolute/sticky 배치를 사용하지 않으며 캐시 안내·턴당 안내는 원작 팝업 본문, 오류는 서랍 저장 버튼 근처와 현재 모델의 팝업 inline 영역에 둔다. backend의 시작/저장 오류는 기능 탐지한 `spindle.toast.error(message,{userId,title})`로도 해당 사용자에게 알린다(1.2.5 `src/spindle/worker-runtime.ts:4433`, 1.3.0 `:4538`). 프런트 ctx에는 같은 toast API가 확인되지 않아 backend API를 사용한다. toast 부재/오류나 서버 응답 실패에도 inline 안내를 유지하며 오류 원문을 toast에 노출하지 않는다. 턴당 꺼짐 시 기존 본문과 동일함, 켬/단독/0 요금, 설정 링크, 팝업 style 유지, 최초 서랍 열기 및 빈 채팅의 저장 프로필 목록도 검증한다. 실제 호스트 설치 및 생산자에 도우미 연결, 브라우저 레이아웃은 별도 실환경 확인이 필요하다.
+수신·중복·유효성·크기·사용자/세션 격리·보존·도우미 부재/직렬화·Gemini/Anthropic·턴당 계산을 자동 검증한다. source/dist DOM 시험에서 원작 가격·환율, 팝업 내부 추가 줄과 서랍 UI, 기간/채팅 필터, 통화 분리, 저장·재계산·종료 정리를 확인한다. 360/390/1280 폭의 source/dist DOM 시험에서 idle 고정 UI 부재, 허브가 drawer root 내부에 있음, 메뉴·탭·팝업 링크의 열기, 닫기·해제·API 부재를 확인한다. 우리 UI의 fixed/absolute/sticky 배치를 사용하지 않으며 캐시 안내·턴당 안내는 원작 팝업 본문, 오류는 서랍 저장 버튼 근처와 현재 모델의 팝업 inline 영역에 둔다. backend의 시작/저장 오류는 기능 탐지한 `spindle.toast.error(message,{userId,title})`로도 해당 사용자에게 알린다(1.2.5 `src/spindle/worker-runtime.ts:4433`, 1.3.0 `:4538`). 프런트 ctx에는 같은 toast API가 확인되지 않아 backend API를 사용한다. toast 부재/오류나 서버 응답 실패에도 inline 안내를 유지하며 오류 원문을 toast에 노출하지 않는다. 턴당 꺼짐 시 기존 본문과 동일함, 켬/단독/0 요금, 설정 링크, 팝업 style 유지, 최초 서랍 열기 및 빈 채팅의 저장 프로필 목록도 검증한다. Lumiverse 1.3.0의 실호스트·실브라우저 QA는 영수증 항목 1–6을 통과했다(2026-12-01). 생산자 도우미 연결은 별도 연동 확인이 필요하다.

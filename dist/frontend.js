@@ -615,8 +615,8 @@ function createTokenCostReceiptCalculator(defs){
     const presetOptions=PRESET_GROUPS.map(group=>\`<optgroup label="\${esc(group.label)}">\${group.items.filter(item=>presetIsActive(item)||item.id===suggested?.id).map(item=>\`<option value="\${esc(item.id)}" \${suggested?.id===item.id?'selected':''}>\${esc(item.label)}\${suggested?.id===item.id?' (현재 모델)':''}</option>\`).join('')}</optgroup>\`).join('');
     body.innerHTML=\`<div class="tr-title">\${esc(g.provider||'unknown')} · \${esc(g.model||'unknown model')}</div>
       <div class="tr-row tr-usage"><span>일반 입력</span><span class="tr-tokens">\${c.ordinary.toLocaleString()} tok</span><b>\${moneyOrUnknown(c.parts.input)}</b></div>
-      <div class="tr-row tr-usage"><span>캐시 읽기(hit)</span><span class="tr-tokens">\${g.geminiDirectApi===true?"미확인":c.read.toLocaleString()+" tok"}</span><b>\${g.geminiDirectApi===true?"미확인":moneyOrUnknown(c.parts.read)}</b></div>
-      <div class="tr-row tr-usage"><span>캐시 쓰기(created)\${String(g.provider||'').toLowerCase()==='anthropic'||String(g.model||'').toLowerCase().includes('claude-')?\` · \${p.cacheTtl==='1h'?'1h':'5m'}\`:''}</span><span class="tr-tokens">\${g.geminiDirectApi===true?"미확인":c.write.toLocaleString()+" tok"}</span><b>\${g.geminiDirectApi===true?"미확인":moneyOrUnknown(c.parts.write)}</b></div>
+      <div class="tr-row tr-usage"><span>캐시 읽기(hit)</span><span class="tr-tokens">\${(g.geminiDirectApi===true||g.geminiCacheUnknown===true)?"미확인":c.read.toLocaleString()+" tok"}</span><b>\${(g.geminiDirectApi===true||g.geminiCacheUnknown===true)?"미확인":moneyOrUnknown(c.parts.read)}</b></div>
+      <div class="tr-row tr-usage"><span>캐시 쓰기(created)\${String(g.provider||'').toLowerCase()==='anthropic'||String(g.model||'').toLowerCase().includes('claude-')?\` · \${p.cacheTtl==='1h'?'1h':'5m'}\`:''}</span><span class="tr-tokens">\${(g.geminiDirectApi===true||g.geminiCacheUnknown===true)?"미확인":c.write.toLocaleString()+" tok"}</span><b>\${(g.geminiDirectApi===true||g.geminiCacheUnknown===true)?"미확인":moneyOrUnknown(c.parts.write)}</b></div>
       <div class="tr-row tr-usage"><span>출력 (추론 포함)</span><span class="tr-tokens">\${c.out.toLocaleString()} tok</span><b>\${moneyOrUnknown(c.parts.output)}</b></div>
       <div class="tr-row tr-total"><span>턴 합계</span><span>\${moneyOrUnknown(c.total)}</span></div>
       \${c.tier?\`<div class="tr-tier">장문 요금 적용: 요청 입력 \${c.tier.threshold.toLocaleString()}토큰 초과</div>\`:''}
@@ -1782,14 +1782,23 @@ function mount(ctx, original, win = window) {
     pricing: (value) => hub.pricing(value),
     rendered: (usage, cost, body) => {
       const mapped = selected && mapUsage(selected);
-      hub.rendered({ ...usage, transportProvider: mapped?.transportProvider, notes: mapped?.notes }, cost, body);
+      hub.rendered({ ...usage, transportProvider: mapped?.transportProvider, notes: usage.notes ?? mapped?.notes }, cost, body);
     },
     currentChatId: source.chat,
     consumeRevision: () => source.consumeRevision(),
     prepare: (element) => select(element),
     screenUsage: () => {
       const usage = selected && mapUsage(selected);
-      return usage ? { ...usage, provider: "unknown", providerInferred: true } : null;
+      if (!usage)
+        return null;
+      const { tokensReasoning, geminiDirectApi, notes, ...screen } = usage;
+      return {
+        ...screen,
+        provider: "unknown",
+        providerInferred: true,
+        geminiCacheUnknown: geminiDirectApi === true,
+        notes: notes.filter((note) => !note.startsWith("추론 "))
+      };
     }
   };
   async function route(input, init = {}) {

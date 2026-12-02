@@ -2,15 +2,15 @@
 
 Unofficial Lumiverse/Spindle port of [minikkeuen/Marinara-token-cost-receipt](https://github.com/minikkeuen/Marinara-token-cost-receipt), original **3.2.3**, commit `3ffcf613f8b26cba82bbd60323bc2871229328d1`.
 
-Port version: **3.2.3-lv.1-v1**. Minimum Lumiverse: **1.2.5**.
+Port version: **3.2.3-lv.1-v3**. Minimum Lumiverse: **1.2.5**.
 
 The original receipt, help, source settings, model prices, 48 dated presets, exchange rates and pricing rules run from the preserved original source. The receipt icon appears in each assistant message footer. Both displays prefer stored metadata. Minimal display uses RP fallback settings; bubble display uses the conversation Peek fallback setting. The backend stores per-user settings and cooperative extension usage reports; the frontend adapts saved usage and runs the original UI. No new model requests are made.
 
-Google-native and Vertex Gemini-native connections in Lumiverse 1.2.5 lose cache and thinking counters. cache-read deduction is disabled for these receipts, and positive `total − prompt − completion` is treated as estimated thinking. Cache read/write token and cost cells show `미확인` using the existing native-usage flag. An inline note inside the original receipt popup explains the unknown cache counts and estimated thinking. Compatible transports with measured zero cache tokens still show `0 tok`. OpenAI-compatible transports retain raw cache/reasoning fields and do not add reasoning to completion a second time. Vertex Anthropic and OpenAI modes are distinguished from native Gemini.
+Google-native and Vertex Gemini-native connections in Lumiverse 1.2.5 lose cache and thinking counters. Cache-read deduction is disabled for these receipts. Stored usage estimates thinking from positive `total − prompt − completion`; RP screen usage uses only the screen output count and shows the original unknown-provider/reasoning warning. Cache read/write token and cost cells show `미확인` on both paths. An inline note inside the original receipt popup explains unknown cache counts and, for stored usage, estimated thinking. Compatible transports with measured zero cache tokens still show `0 tok`. OpenAI-compatible transports retain raw cache/reasoning fields and do not add reasoning to completion a second time. Vertex Anthropic and OpenAI modes are distinguished from native Gemini.
 
 The original price-settings TTL note and all four choices are preserved: Claude/Kimi 5m/1h and OpenAI 30m/12h. The receipt selector controls pricing only; actual host cache duration may be unavailable.
 
-See the [complete parity table, seven active patches and one stopped patch](docs/token-cost-receipt-3.2.3-parity.md). All 26 vendor files, including the original screenshots and eight test suites, remain byte-identical. LICENSE is retained unchanged. The original repository instruction documents are not extension assets and are excluded.
+See the [complete parity table, seven active patches and one stopped patch](docs/token-cost-receipt-3.2.3-parity.md). All 26 vendor files, including the original screenshots and eight test suites, remain byte-identical. LICENSE is retained unchanged.
 
 ## Use and verification
 
@@ -28,15 +28,15 @@ bun run test
 bun run verify:dist
 ```
 
-`verify:original` requires the read-only source clone at `../token-cost-receipt-src`, or `UPSTREAM_RECEIPT`. It checks SHA-256 pins and original commit bytes, and fails if the source is unavailable. It runs in the package pretest and as a Bun test. Host compatibility tests use synthetic saved-message contracts and do not read an external host checkout. Live host/parser verification has not been repeated for this release. Original CJS suites run unchanged inside isolated module wrappers. `verify:dist` rebuilds in memory and compares both artifacts byte for byte.
+`verify:original` requires a read-only clone of the original repository; set `UPSTREAM_RECEIPT` to its location. It checks SHA-256 pins and original commit bytes, and fails if the source is unavailable. It runs in the package pretest and as a Bun test. Host compatibility tests use synthetic saved-message contracts. Original CJS suites run unchanged inside isolated module wrappers. `verify:dist` rebuilds in memory and compares both artifacts byte for byte.
 
-The build uses only Bun. The DOM tests use `happy-dom@20.14.6`. In the constrained preparation environment dependency installation could not write its temporary directory, so tests used the same installed package from the neighboring port via an ignored relative `node_modules` link. No dependency code is vendored or shipped in dist.
+The build uses only Bun. The DOM tests use `happy-dom@20.14.6`.
 
 ## Limits and remaining host checks
 
-Only small message reads are used: at most 50 recent stored messages, or a 50-row tail and at most 24 single-row probes for an older visible message. Source settings retain their original defaults, including stored metadata preference. Provider identity and active swipe metadata are preserved. Peek is emulated with saved message usage, without downloading a prompt or whole conversation. Missing usage produces the original error rather than invented counts.
+Only small message reads are used: at most 50 recent stored messages, or a 50-row tail and at most 24 single-row probes for an older visible message. Source settings retain their original defaults, including stored metadata preference. Stored usage preserves provider identity and active swipe metadata; RP screen usage uses `unknown` for the provider, as in the original. Peek is emulated with saved message usage, without downloading a prompt or whole conversation. Missing usage produces the original error rather than invented counts.
 
-Live installation, real swipe/virtualization behavior, settings across host restarts, phone rendering, nonsecure Tailscale browser behavior and live exchange-rate access still need host validation. Automated HTTP-window DOM tests cover the original UI and built frontend, but do not measure real browser layout.
+Host/browser QA passed receipt checks 1–6 on Lumiverse 1.3.0 on 2026-12-01. Host restarts, phone rendering and live exchange-rate access need separate validation. Automated HTTP-window DOM tests cover the original UI and built frontend, but do not measure real browser layout.
 
 ## 우리 기능: 확장 호출 · 턴당 가격
 
@@ -49,11 +49,16 @@ Live installation, real swipe/virtualization behavior, settings across host rest
 
 **신뢰 모델:** Lumiverse RPC는 호출 확장의 ID만 보증합니다. 보고서의 `userId`와 `chatId`는 호스트 인증값이 아니며 **허용된 생산자를 신뢰**합니다. 기본 허용 식별자는 `st_translator`, `anon_memory_lv`, `chronicle_lv`, `memory_autoinject_lv`입니다. 허용 목록은 **모든 사용자 공통 설정**으로 **관리자·운영자만 저장**할 수 있습니다. 일반 사용자는 값을 읽을 수 있지만 「관리자만 바꿀 수 있습니다」 안내와 함께 편집이 잠깁니다. backend가 호스트의 `spindle.users.getRole(userId)`로 저장 직전에 권한을 확인합니다. 역할 API가 없거나 실패하면 공유 설정 저장을 거부합니다. 이와 별도로 보고·보존·턴당 가격은 사용자별 저장입니다. outbox는 공유 메모리에서 추가 권한 없이 읽을 수 있으므로 본문·비밀값을 보내지 않아야 합니다.
 
-다른 확장에는 [생산자 도우미](src/sdk/report-usage.js)를 복사하고 실제 생성 결과와 알려진 모델/공급자로 호출해야 합니다. 허용 목록에 있다고 자동 수집되지 않습니다. 도우미는 수신 확장이 꺼져 있거나 오류가 나도 생성 호출자에게 throw하지 않습니다. 이번 변경은 다른 생산자 저장소를 수정하지 않습니다. [RPC 계약·스키마·보존·신뢰 경계](docs/extension-usage-hook-design.md)에 연동 예제가 있습니다.
+다른 확장에는 [생산자 도우미](src/sdk/report-usage.js)를 복사하고 실제 생성 결과와 알려진 모델/공급자로 호출해야 합니다. 허용 목록에 있다고 자동 수집되지 않습니다. 도우미는 수신 확장이 꺼져 있거나 오류가 나도 생성 호출자에게 throw하지 않습니다. [RPC 계약·스키마·보존·신뢰 경계](docs/extension-usage-hook-design.md)에 연동 예제가 있습니다.
 
 Original author: **minikkeuen**. License: original [AGPL-3.0](LICENSE). Pricing presets are preserved source data, not an independent price update.
 
-## 변경 이력 — 3.2.3-lv.1-v1
+## 변경 이력 — 3.2.3-lv.1-v3
+
+- RP 화면 정보는 원작대로 화면 출력 토큰만 계산하며 추론 추정 안내를 표시하지 않습니다. 공급자·추론 미확인 경고와 Gemini 캐시 미확인 표시는 유지합니다.
+- 전체 변경 이력은 [CHANGELOG](CHANGELOG.md)를 참고하세요.
+
+### 3.2.3-lv.1-v1
 
 - 원작 3.2.3의 새 모델·가격과 역사적 요율을 반영했습니다. GPT-6.2 Astra/Sol, Gemini 4 Neon, Sonnet 5.5 캐시 읽기 인하와 OpenAI 30m/12h 캐시 쓰기를 포함합니다.
 - 메시지 영수증과 「확장 호출」 모두 저장 단가가 없으면 메시지/보고 날짜의 공식 Standard 요율을 자동 적용합니다. 모르는 단가는 미확인으로 표시합니다.
