@@ -2,7 +2,7 @@
 
 Unofficial Lumiverse/Spindle port of [minikkeuen/Marinara-token-cost-receipt](https://github.com/minikkeuen/Marinara-token-cost-receipt), original **3.2.3**, commit `3ffcf613f8b26cba82bbd60323bc2871229328d1`.
 
-Port version: **3.2.3-lv.2-v1**. Minimum Lumiverse: **1.2.5**.
+Port version: **3.2.3-lv.2**. Minimum Lumiverse: **1.2.5**.
 
 The original receipt, help, source settings, model prices, 48 dated presets, exchange rates and pricing rules run from the preserved original source. The receipt icon appears in each assistant message footer. Both displays prefer stored metadata. Minimal display uses RP fallback settings; bubble display uses the conversation Peek fallback setting. The backend stores per-user settings and cooperative extension usage reports; the frontend adapts saved usage and runs the original UI. No new model requests are made.
 
@@ -53,7 +53,7 @@ Host/browser QA passed receipt checks 1–6 on Lumiverse 1.3.0 on 2026-12-01. Ho
 
 Original author: **minikkeuen**. License: original [AGPL-3.0](LICENSE). Pricing presets are preserved source data, not an independent price update.
 
-## 변경 이력 — 3.2.3-lv.2-v1
+## 변경 이력 — 3.2.3-lv.2
 
 - 밝은 테마 글자색을 호스트 색상 변수에 맞추고 입력·버튼·표·안내문과 원작 팝업의 가독성을 개선했습니다.
 - 기본 허용 확장을 `st_translator`, `anon_memory_lv`, `anon_world_lv`, `lumi_books_ko`로 변경했습니다. 저장된 허용 목록은 유지합니다.
