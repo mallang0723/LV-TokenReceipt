@@ -7,14 +7,17 @@ export function mountHub(ctx, win, currentChat, recentUsage = () => null) {
   const doc = win.document, link = storageLink(ctx, 15000, 'token-receipt-hub');
   let data, engine, current, stopped = false, busy = false, loadVersion = 0, failure = '', failureKey = null;
   const style = doc.createElement('style');
-  style.textContent = `.lv-receipt-extras{font:12px/1.5 system-ui;color:var(--foreground,#eee);box-sizing:border-box}
+  style.textContent = `.lv-receipt-extras{font:12px/1.5 system-ui;color:var(--lumiverse-text,#eee);box-sizing:border-box}
 .lv-receipt-extras[hidden],.lv-receipt-extras [hidden]{display:none!important}
 .lv-usage-panel{position:static;width:100%;min-width:0;max-width:100%;padding:12px;overflow-wrap:anywhere}
 .lv-usage-panel table{table-layout:fixed}
-.lv-usage-panel[hidden]{display:none}.lv-usage-panel h3{margin:0 0 8px}.lv-usage-panel label{display:block;margin:6px 0}.lv-usage-panel input:not([type=checkbox]),.lv-usage-panel select,.lv-usage-panel textarea{box-sizing:border-box;width:100%;padding:5px;color:inherit;background:var(--secondary,#333);border:1px solid #777;border-radius:4px}.lv-usage-panel button{cursor:pointer;color:inherit;background:var(--secondary,#333);border:1px solid #777;border-radius:5px;padding:5px}.lv-usage-panel table{width:100%;border-collapse:collapse}.lv-usage-panel td,.lv-usage-panel th{border-bottom:1px solid #7775;text-align:left;padding:5px;overflow-wrap:anywhere}.lv-usage-panel small{display:block;opacity:.8}
+.lv-usage-panel[hidden]{display:none}.lv-usage-panel h3{margin:0 0 8px}.lv-usage-panel label{display:block;margin:6px 0}.lv-usage-panel input,.lv-usage-panel select,.lv-usage-panel textarea{color:inherit;background:var(--lumiverse-fill,#333);border:1px solid var(--lumiverse-border,#777)}
+.lv-usage-panel input:not([type=checkbox]),.lv-usage-panel select,.lv-usage-panel textarea{box-sizing:border-box;width:100%;padding:5px;border-radius:4px}.lv-usage-panel button{cursor:pointer;color:inherit;background:var(--lumiverse-fill,#333);border:1px solid var(--lumiverse-border,#777);border-radius:5px;padding:5px}.lv-usage-panel button:hover{background:var(--lumiverse-fill-hover,#333);border-color:var(--lumiverse-border-hover,#777)}
+.lv-usage-panel input::placeholder,.lv-usage-panel textarea::placeholder{color:var(--lumiverse-text-dim,#777)}
+.lv-usage-panel table{width:100%;border-collapse:collapse}.lv-usage-panel td,.lv-usage-panel th{border-bottom:1px solid var(--lumiverse-border,#7775);text-align:left;padding:5px;overflow-wrap:anywhere}.lv-usage-panel small,.lv-usage-panel .lv-basis-empty{display:block;color:var(--lumiverse-text-muted,#eee)}
 .lv-turn-line,.lv-receipt-note{position:static;overflow-wrap:anywhere;font:11px/1.4 system-ui;margin-top:5px}
-#mari-token-receipt .lv-turn-line button{border:0;padding:0 0 0 6px;text-decoration:underline;background:transparent;font:inherit;cursor:pointer}
-.lv-receipt-note{color:#f5b84b}.lv-receipt-error{display:block;color:var(--destructive,#ff6b9d);font:11px/1.4 system-ui;overflow-wrap:anywhere}
+#mari-token-receipt[id] .lv-turn-line button{border:0;padding:0 0 0 6px;text-decoration:underline;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.lv-receipt-note{color:var(--lumiverse-text-muted,#f5b84b)}.lv-receipt-error,.lv-usage-panel [data-hub="turn-error"]{display:block;color:var(--lumiverse-danger,#ff6b9d);font:11px/1.4 system-ui;overflow-wrap:anywhere}
 `;
   const panel = doc.createElement('section'); panel.id = 'lv-usage-panel'; panel.className = 'lv-receipt-extras lv-usage-panel'; panel.hidden = false;
   panel.setAttribute('aria-label', '확장 호출 및 턴당 가격');
@@ -128,6 +131,11 @@ export function mountHub(ctx, win, currentChat, recentUsage = () => null) {
       basis.set(q.key, `${q.key}: ${q.basis} · ${q.currency}${q.g.cacheUnknown ? ' · 캐시 미확인, 차감 없음' : ''}`);
     }
     el('basis').replaceChildren(...[...basis.values()].map(value => text('p', value)));
+    if (!basis.size) {
+      const empty = text('p', '선택한 범위에 보고된 확장 호출이 없어 산정 근거가 없습니다. 단가는 메시지 영수증의 「이 모델 단가 설정」에서 저장한 값 → 공식 프리셋 순으로 적용됩니다.');
+      empty.className = 'lv-basis-empty';
+      el('basis').append(empty);
+    }
     options(); sync();
   }
   async function request(action = 'list', value) {

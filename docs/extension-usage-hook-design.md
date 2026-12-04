@@ -1,4 +1,4 @@
-# 확장 호출 사용량 허브 — 3.2.3-lv.1
+# 확장 호출 사용량 허브 — 3.2.3-lv.2-v1
 
 Lumiverse 1.2.5의 협력형 mailbox로 구현했다. 원작 영수증과 별개인 서랍 탭 패널이며, 다른 확장의 생성을 가로채지 않는다. 생산자가 도우미를 붙여 보고한 호출만 집계한다.
 
@@ -49,16 +49,16 @@ Lumiverse 1.2.5의 협력형 mailbox로 구현했다. 원작 영수증과 별개
 
 ## 허용 목록과 신뢰 경계
 
-각 생산자의 `spindle.json`에서 확인한 기본값:
+공유 허용 목록을 저장한 적이 없을 때 사용하는 기본값:
 
 | 확장 | identifier |
 |---|---|
 | 번역 | `st_translator` |
 | 기억 라이브러리 | `anon_memory_lv` |
-| 연대기 | `chronicle_lv` |
-| 기억 자동 주입 | `memory_autoinject_lv` |
+| 세계 라이브러리 | `anon_world_lv` |
+| 책 | `lumi_books_ko` |
 
-네 식별자 모두 확인했다. 패널의 수신·보존 설정에서 목록을 편집할 수 있고 빈 목록은 모두 거부한다. `spindle.storage`의 `usage-allowlist.json`에 저장되는 **공유 설정**으로 모든 사용자에게 적용되며 **operator/admin만 수정**할 수 있다. 일반 사용자는 읽기 전용이며 「관리자만 바꿀 수 있습니다」를 표시한다. 권한이 확인되기 전에도 편집은 잠겨 있다. 로드 실패 시 임의의 기본값으로 열지 않고 수신을 거부한다.
+저장된 `usage-allowlist.json`은 빈 목록도 기본값보다 우선하며 자동 변경하지 않는다. 패널의 수신·보존 설정에서 목록을 편집할 수 있고 빈 목록은 모두 거부한다. `spindle.storage`의 `usage-allowlist.json`에 저장되는 **공유 설정**으로 모든 사용자에게 적용되며 **operator/admin만 수정**할 수 있다. 일반 사용자는 읽기 전용이며 「관리자만 바꿀 수 있습니다」를 표시한다. 권한이 확인되기 전에도 편집은 잠겨 있다. 로드 실패 시 임의의 기본값으로 열지 않고 수신을 거부한다.
 
 
 공유 설정 권한은 보고서 userId가 아니라 `onFrontendMessage`가 제공한 **인증된 프런트 사용자 ID**로 확인한다. 클라이언트의 role/userId/canEditShared 주장은 권한 근거로 사용하지 않는다. `src/usage-hub.js`가 전역 저장 큐 내부에서 매번 `spindle.users.getRole(userId)`를 조회한 뒤 operator/admin만 저장한다. 프런트에는 backend가 산출한 `canEditShared`를 보내 읽기 전용 상태를 결정한다. 보존과 턴당 가격은 사용자별 파일에 있으므로 해당 사용자가 변경할 수 있다. 그 외 공유 hub 설정은 없다.

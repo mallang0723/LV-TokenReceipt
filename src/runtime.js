@@ -31,12 +31,28 @@ export function mount(ctx, original, win = window) {
 
   const style = doc.createElement('style');
   style.textContent = `
-.lv-receipt-bridge{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font:11px/1.4 system-ui;color:inherit;min-width:0}
+.lv-receipt-bridge{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font:11px/1.4 system-ui;color:var(--lumiverse-text,#eee);min-width:0}
 .lv-receipt-bridge .mari-message-actions{display:inline-flex;flex:none}
 .lv-receipt-bridge button{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:5px;border:0;border-radius:7px;background:transparent;color:inherit;cursor:pointer}
-.lv-receipt-bridge button:hover{background:#8882}.lv-receipt-bridge button:focus-visible{outline:2px solid currentColor}
-.lv-receipt-usage{opacity:.65;overflow-wrap:anywhere}.lv-receipt-time{opacity:.65}
-.lv-receipt-status{position:static;max-width:100%;padding:12px;background:#252525;color:#fff;border:1px solid #888;border-radius:8px;font:12px/1.5 system-ui}
+.lv-receipt-bridge button:hover{background:var(--lumiverse-fill-hover,#8882)}.lv-receipt-bridge button:focus-visible{outline:2px solid currentColor}
+.lv-receipt-usage{overflow-wrap:anywhere}.lv-receipt-usage,.lv-receipt-time{color:var(--lumiverse-text-muted,#aaa)}
+.lv-receipt-status{position:static;max-width:100%;padding:12px;background:var(--lumiverse-bg-elevated,#252525);color:var(--lumiverse-text,#fff);border:1px solid var(--lumiverse-border,#888);border-radius:8px;font:12px/1.5 system-ui}
+/* Extra root specificity beats vendor CSS loaded later without changing vendor bytes. */
+#mari-token-receipt[id]{color:var(--lumiverse-text,#eee);background:var(--lumiverse-bg,#171717);border-color:var(--lumiverse-border,#444);box-shadow:var(--lumiverse-shadow-xl,0 14px 42px #0503128c)}
+#mari-token-receipt[id] .tr-head,#mari-token-receipt[id] .tr-total,#mari-token-receipt[id] details{border-color:var(--lumiverse-border,#444)}
+#mari-token-receipt[id] button{color:inherit;background:var(--lumiverse-fill,#292929);border-color:var(--lumiverse-border,#555)}
+#mari-token-receipt[id] .tr-icon-btn{background:transparent;border-color:transparent}
+#mari-token-receipt[id] button:hover,#mari-token-receipt[id] .tr-icon-btn[aria-pressed="true"]{background:var(--lumiverse-fill-hover,#292929);border-color:var(--lumiverse-border-hover,#555)}
+#mari-token-receipt[id] .tr-icon-btn:focus-visible{outline-color:var(--lumiverse-primary,#ffb3d9)}
+#mari-token-receipt[id] input,#mari-token-receipt[id] select,#mari-token-receipt[id] textarea{color:inherit;background:var(--lumiverse-fill,#181818);border-color:var(--lumiverse-border,#555)}
+#mari-token-receipt[id] input[type="checkbox"]{accent-color:var(--lumiverse-primary,#ffb3d9)}
+#mari-token-receipt[id] .tr-muted,#mari-token-receipt[id] .tr-toggle small{color:var(--lumiverse-text-muted,#aaa);opacity:1}
+#mari-token-receipt[id] label{opacity:1}
+#mari-token-receipt[id] .tr-toggle{border-color:var(--lumiverse-border,#444)}
+#mari-token-receipt[id] .tr-help-note{background:var(--lumiverse-fill-subtle,#292929);border-color:var(--lumiverse-border,#444)}
+#mari-token-receipt[id] .tr-warn{color:var(--lumiverse-text-muted,#f5b84b)}
+#mari-token-receipt[id] .tr-error{color:var(--lumiverse-danger,#ff6b9d)}
+#mari-token-receipt[id] .tr-tier{color:var(--lumiverse-text,#f5c66d);background:var(--lumiverse-fill-subtle,#171717);border-color:var(--lumiverse-border,#444)}
 `;
   doc.head.append(style);
   const status = doc.createElement('div'); status.className = 'lv-receipt-status'; status.hidden = true; hub.attachStatus(status);

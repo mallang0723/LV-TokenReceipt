@@ -2,7 +2,7 @@
 
 Unofficial Lumiverse/Spindle port of [minikkeuen/Marinara-token-cost-receipt](https://github.com/minikkeuen/Marinara-token-cost-receipt), original **3.2.3**, commit `3ffcf613f8b26cba82bbd60323bc2871229328d1`.
 
-Port version: **3.2.3-lv.1**. Minimum Lumiverse: **1.2.5**.
+Port version: **3.2.3-lv.2-v1**. Minimum Lumiverse: **1.2.5**.
 
 The original receipt, help, source settings, model prices, 48 dated presets, exchange rates and pricing rules run from the preserved original source. The receipt icon appears in each assistant message footer. Both displays prefer stored metadata. Minimal display uses RP fallback settings; bubble display uses the conversation Peek fallback setting. The backend stores per-user settings and cooperative extension usage reports; the frontend adapts saved usage and runs the original UI. No new model requests are made.
 
@@ -47,13 +47,18 @@ Host/browser QA passed receipt checks 1–6 on Lumiverse 1.3.0 on 2026-12-01. Ho
 - **통화:** 원작의 모델 통화와 저장 환율을 사용합니다. 통화가 다르면 별도로 합산합니다. 설정 변경은 보존된 보고를 현재 설정으로 다시 계산하므로 확정 청구 내역은 아닙니다.
 - **보존:** 사용자별 최근 2,000개 / 90일이 기본이며 설정에서 바꿀 수 있습니다. 보존을 줄이면 오래된 보고가 삭제됩니다. 지출이나 생성 횟수 제한이 아니며, 합계에는 보존된 보고만 포함됩니다.
 
-**신뢰 모델:** Lumiverse RPC는 호출 확장의 ID만 보증합니다. 보고서의 `userId`와 `chatId`는 호스트 인증값이 아니며 **허용된 생산자를 신뢰**합니다. 기본 허용 식별자는 `st_translator`, `anon_memory_lv`, `chronicle_lv`, `memory_autoinject_lv`입니다. 허용 목록은 **모든 사용자 공통 설정**으로 **관리자·운영자만 저장**할 수 있습니다. 일반 사용자는 값을 읽을 수 있지만 「관리자만 바꿀 수 있습니다」 안내와 함께 편집이 잠깁니다. backend가 호스트의 `spindle.users.getRole(userId)`로 저장 직전에 권한을 확인합니다. 역할 API가 없거나 실패하면 공유 설정 저장을 거부합니다. 이와 별도로 보고·보존·턴당 가격은 사용자별 저장입니다. outbox는 공유 메모리에서 추가 권한 없이 읽을 수 있으므로 본문·비밀값을 보내지 않아야 합니다.
+**신뢰 모델:** Lumiverse RPC는 호출 확장의 ID만 보증합니다. 보고서의 `userId`와 `chatId`는 호스트 인증값이 아니며 **허용된 생산자를 신뢰**합니다. 기본 허용 식별자는 `st_translator`, `anon_memory_lv`, `anon_world_lv`, `lumi_books_ko`입니다. 저장된 `usage-allowlist.json`이 있으면 기본값보다 우선하며 자동 변경하지 않습니다. 허용 목록은 **모든 사용자 공통 설정**으로 **관리자·운영자만 저장**할 수 있습니다. 일반 사용자는 값을 읽을 수 있지만 「관리자만 바꿀 수 있습니다」 안내와 함께 편집이 잠깁니다. backend가 호스트의 `spindle.users.getRole(userId)`로 저장 직전에 권한을 확인합니다. 역할 API가 없거나 실패하면 공유 설정 저장을 거부합니다. 이와 별도로 보고·보존·턴당 가격은 사용자별 저장입니다. outbox는 공유 메모리에서 추가 권한 없이 읽을 수 있으므로 본문·비밀값을 보내지 않아야 합니다.
 
 다른 확장에는 [생산자 도우미](src/sdk/report-usage.js)를 복사하고 실제 생성 결과와 알려진 모델/공급자로 호출해야 합니다. 허용 목록에 있다고 자동 수집되지 않습니다. 도우미는 수신 확장이 꺼져 있거나 오류가 나도 생성 호출자에게 throw하지 않습니다. [RPC 계약·스키마·보존·신뢰 경계](docs/extension-usage-hook-design.md)에 연동 예제가 있습니다.
 
 Original author: **minikkeuen**. License: original [AGPL-3.0](LICENSE). Pricing presets are preserved source data, not an independent price update.
 
-## 변경 이력 — 3.2.3-lv.1
+## 변경 이력 — 3.2.3-lv.2-v1
+
+- 밝은 테마 글자색을 호스트 색상 변수에 맞추고 입력·버튼·표·안내문과 원작 팝업의 가독성을 개선했습니다.
+- 기본 허용 확장을 `st_translator`, `anon_memory_lv`, `anon_world_lv`, `lumi_books_ko`로 변경했습니다. 저장된 허용 목록은 유지합니다.
+
+### 3.2.3-lv.1
 
 - RP 화면 정보는 원작대로 화면 출력 토큰만 계산하며 추론 추정 안내를 표시하지 않습니다. 공급자·추론 미확인 경고와 Gemini 캐시 미확인 표시는 유지합니다.
 - 전체 변경 이력은 [CHANGELOG](CHANGELOG.md)를 참고하세요.

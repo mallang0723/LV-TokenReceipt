@@ -1,6 +1,6 @@
 // @bun
 // src/extension-usage.js
-var DEFAULT_ALLOWLIST = ["st_translator", "anon_memory_lv", "chronicle_lv", "memory_autoinject_lv"];
+var DEFAULT_ALLOWLIST = ["st_translator", "anon_memory_lv", "anon_world_lv", "lumi_books_ko"];
 var DEFAULT_RETENTION = { maxReports: 2000, days: 90 };
 var REPORT_BYTES = 16 * 1024;
 var RAW_BYTES = 4096;

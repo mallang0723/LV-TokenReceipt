@@ -1188,14 +1188,17 @@ function mountHub(ctx, win, currentChat, recentUsage = () => null) {
   const doc = win.document, link = storageLink(ctx, 15000, "token-receipt-hub");
   let data, engine, current, stopped = false, busy = false, loadVersion = 0, failure = "", failureKey = null;
   const style = doc.createElement("style");
-  style.textContent = `.lv-receipt-extras{font:12px/1.5 system-ui;color:var(--foreground,#eee);box-sizing:border-box}
+  style.textContent = `.lv-receipt-extras{font:12px/1.5 system-ui;color:var(--lumiverse-text,#eee);box-sizing:border-box}
 .lv-receipt-extras[hidden],.lv-receipt-extras [hidden]{display:none!important}
 .lv-usage-panel{position:static;width:100%;min-width:0;max-width:100%;padding:12px;overflow-wrap:anywhere}
 .lv-usage-panel table{table-layout:fixed}
-.lv-usage-panel[hidden]{display:none}.lv-usage-panel h3{margin:0 0 8px}.lv-usage-panel label{display:block;margin:6px 0}.lv-usage-panel input:not([type=checkbox]),.lv-usage-panel select,.lv-usage-panel textarea{box-sizing:border-box;width:100%;padding:5px;color:inherit;background:var(--secondary,#333);border:1px solid #777;border-radius:4px}.lv-usage-panel button{cursor:pointer;color:inherit;background:var(--secondary,#333);border:1px solid #777;border-radius:5px;padding:5px}.lv-usage-panel table{width:100%;border-collapse:collapse}.lv-usage-panel td,.lv-usage-panel th{border-bottom:1px solid #7775;text-align:left;padding:5px;overflow-wrap:anywhere}.lv-usage-panel small{display:block;opacity:.8}
+.lv-usage-panel[hidden]{display:none}.lv-usage-panel h3{margin:0 0 8px}.lv-usage-panel label{display:block;margin:6px 0}.lv-usage-panel input,.lv-usage-panel select,.lv-usage-panel textarea{color:inherit;background:var(--lumiverse-fill,#333);border:1px solid var(--lumiverse-border,#777)}
+.lv-usage-panel input:not([type=checkbox]),.lv-usage-panel select,.lv-usage-panel textarea{box-sizing:border-box;width:100%;padding:5px;border-radius:4px}.lv-usage-panel button{cursor:pointer;color:inherit;background:var(--lumiverse-fill,#333);border:1px solid var(--lumiverse-border,#777);border-radius:5px;padding:5px}.lv-usage-panel button:hover{background:var(--lumiverse-fill-hover,#333);border-color:var(--lumiverse-border-hover,#777)}
+.lv-usage-panel input::placeholder,.lv-usage-panel textarea::placeholder{color:var(--lumiverse-text-dim,#777)}
+.lv-usage-panel table{width:100%;border-collapse:collapse}.lv-usage-panel td,.lv-usage-panel th{border-bottom:1px solid var(--lumiverse-border,#7775);text-align:left;padding:5px;overflow-wrap:anywhere}.lv-usage-panel small,.lv-usage-panel .lv-basis-empty{display:block;color:var(--lumiverse-text-muted,#eee)}
 .lv-turn-line,.lv-receipt-note{position:static;overflow-wrap:anywhere;font:11px/1.4 system-ui;margin-top:5px}
-#mari-token-receipt .lv-turn-line button{border:0;padding:0 0 0 6px;text-decoration:underline;background:transparent;font:inherit;cursor:pointer}
-.lv-receipt-note{color:#f5b84b}.lv-receipt-error{display:block;color:var(--destructive,#ff6b9d);font:11px/1.4 system-ui;overflow-wrap:anywhere}
+#mari-token-receipt[id] .lv-turn-line button{border:0;padding:0 0 0 6px;text-decoration:underline;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.lv-receipt-note{color:var(--lumiverse-text-muted,#f5b84b)}.lv-receipt-error,.lv-usage-panel [data-hub="turn-error"]{display:block;color:var(--lumiverse-danger,#ff6b9d);font:11px/1.4 system-ui;overflow-wrap:anywhere}
 `;
   const panel = doc.createElement("section");
   panel.id = "lv-usage-panel";
@@ -1344,6 +1347,11 @@ function mountHub(ctx, win, currentChat, recentUsage = () => null) {
       basis.set(q.key, `${q.key}: ${q.basis} · ${q.currency}${q.g.cacheUnknown ? " · 캐시 미확인, 차감 없음" : ""}`);
     }
     el("basis").replaceChildren(...[...basis.values()].map((value) => text("p", value)));
+    if (!basis.size) {
+      const empty = text("p", "선택한 범위에 보고된 확장 호출이 없어 산정 근거가 없습니다. 단가는 메시지 영수증의 「이 모델 단가 설정」에서 저장한 값 → 공식 프리셋 순으로 적용됩니다.");
+      empty.className = "lv-basis-empty";
+      el("basis").append(empty);
+    }
     options();
     sync();
   }
@@ -1648,12 +1656,28 @@ function mount(ctx, original, win = window) {
   let chatId = source.chat();
   const style = doc.createElement("style");
   style.textContent = `
-.lv-receipt-bridge{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font:11px/1.4 system-ui;color:inherit;min-width:0}
+.lv-receipt-bridge{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font:11px/1.4 system-ui;color:var(--lumiverse-text,#eee);min-width:0}
 .lv-receipt-bridge .mari-message-actions{display:inline-flex;flex:none}
 .lv-receipt-bridge button{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:5px;border:0;border-radius:7px;background:transparent;color:inherit;cursor:pointer}
-.lv-receipt-bridge button:hover{background:#8882}.lv-receipt-bridge button:focus-visible{outline:2px solid currentColor}
-.lv-receipt-usage{opacity:.65;overflow-wrap:anywhere}.lv-receipt-time{opacity:.65}
-.lv-receipt-status{position:static;max-width:100%;padding:12px;background:#252525;color:#fff;border:1px solid #888;border-radius:8px;font:12px/1.5 system-ui}
+.lv-receipt-bridge button:hover{background:var(--lumiverse-fill-hover,#8882)}.lv-receipt-bridge button:focus-visible{outline:2px solid currentColor}
+.lv-receipt-usage{overflow-wrap:anywhere}.lv-receipt-usage,.lv-receipt-time{color:var(--lumiverse-text-muted,#aaa)}
+.lv-receipt-status{position:static;max-width:100%;padding:12px;background:var(--lumiverse-bg-elevated,#252525);color:var(--lumiverse-text,#fff);border:1px solid var(--lumiverse-border,#888);border-radius:8px;font:12px/1.5 system-ui}
+/* Extra root specificity beats vendor CSS loaded later without changing vendor bytes. */
+#mari-token-receipt[id]{color:var(--lumiverse-text,#eee);background:var(--lumiverse-bg,#171717);border-color:var(--lumiverse-border,#444);box-shadow:var(--lumiverse-shadow-xl,0 14px 42px #0503128c)}
+#mari-token-receipt[id] .tr-head,#mari-token-receipt[id] .tr-total,#mari-token-receipt[id] details{border-color:var(--lumiverse-border,#444)}
+#mari-token-receipt[id] button{color:inherit;background:var(--lumiverse-fill,#292929);border-color:var(--lumiverse-border,#555)}
+#mari-token-receipt[id] .tr-icon-btn{background:transparent;border-color:transparent}
+#mari-token-receipt[id] button:hover,#mari-token-receipt[id] .tr-icon-btn[aria-pressed="true"]{background:var(--lumiverse-fill-hover,#292929);border-color:var(--lumiverse-border-hover,#555)}
+#mari-token-receipt[id] .tr-icon-btn:focus-visible{outline-color:var(--lumiverse-primary,#ffb3d9)}
+#mari-token-receipt[id] input,#mari-token-receipt[id] select,#mari-token-receipt[id] textarea{color:inherit;background:var(--lumiverse-fill,#181818);border-color:var(--lumiverse-border,#555)}
+#mari-token-receipt[id] input[type="checkbox"]{accent-color:var(--lumiverse-primary,#ffb3d9)}
+#mari-token-receipt[id] .tr-muted,#mari-token-receipt[id] .tr-toggle small{color:var(--lumiverse-text-muted,#aaa);opacity:1}
+#mari-token-receipt[id] label{opacity:1}
+#mari-token-receipt[id] .tr-toggle{border-color:var(--lumiverse-border,#444)}
+#mari-token-receipt[id] .tr-help-note{background:var(--lumiverse-fill-subtle,#292929);border-color:var(--lumiverse-border,#444)}
+#mari-token-receipt[id] .tr-warn{color:var(--lumiverse-text-muted,#f5b84b)}
+#mari-token-receipt[id] .tr-error{color:var(--lumiverse-danger,#ff6b9d)}
+#mari-token-receipt[id] .tr-tier{color:var(--lumiverse-text,#f5c66d);background:var(--lumiverse-fill-subtle,#171717);border-color:var(--lumiverse-border,#444)}
 `;
   doc.head.append(style);
   const status = doc.createElement("div");

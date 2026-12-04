@@ -1,6 +1,6 @@
 import { mapUsage } from './usage.js';
 
-export const DEFAULT_ALLOWLIST = ['st_translator', 'anon_memory_lv', 'chronicle_lv', 'memory_autoinject_lv'];
+export const DEFAULT_ALLOWLIST = ['st_translator', 'anon_memory_lv', 'anon_world_lv', 'lumi_books_ko'];
 export const DEFAULT_RETENTION = { maxReports: 2000, days: 90 };
 export const REPORT_BYTES = 16 * 1024;
 export const RAW_BYTES = 4096;

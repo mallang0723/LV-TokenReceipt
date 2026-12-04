@@ -517,6 +517,86 @@ for (const compiled of [false, true]) {
 }
 
 for (const compiled of [false, true]) {
+  test(`empty pricing basis shows one muted explanation: ${compiled ? 'dist' : 'source'}`, async () => {
+    const h = await harness({ compiled, hubState: { reports: [] } });
+    try {
+      await h.openHub();
+      const basis = h.drawerRoot.querySelector('[data-hub="basis"]');
+      const details = basis.closest('details');
+      expect(details.querySelector('summary').textContent).toBe('모델별 산정 근거');
+      details.open = true;
+      for (const muted of ['rgb(90, 90, 90)', 'rgb(180, 180, 180)']) {
+        h.win.document.documentElement.style.setProperty('--lumiverse-text-muted', muted);
+        expect(basis.children).toHaveLength(1);
+        const paragraph = basis.firstElementChild;
+        expect(paragraph.tagName).toBe('P');
+        expect(paragraph.textContent).toBe('선택한 범위에 보고된 확장 호출이 없어 산정 근거가 없습니다. 단가는 메시지 영수증의 「이 모델 단가 설정」에서 저장한 값 → 공식 프리셋 순으로 적용됩니다.');
+        expect(h.win.getComputedStyle(paragraph).color).toBe(muted);
+        await h.click('[data-hub="refresh"]');
+      }
+      expect(basis.children).toHaveLength(1);
+      expect(details.open).toBe(true);
+      expect(h.net).toHaveLength(0);
+    } finally { await h.stop(); }
+  });
+
+  test(`host theme colors reach drawer and vendor popup without leaking: ${compiled ? 'dist' : 'source'}`, async () => {
+    const h = await harness({ compiled, hubState: {
+      reports: [{ extensionId: 'st_translator', feature: '번역', model: 'gpt-5.5', provider: 'openai',
+        usage: { prompt: 1000, completion: 200, total: 1200 }, at: new Date().toISOString() }],
+      turns: { 'google::gemini-4-argon': { price: 0.5, only: false } },
+    } });
+    try {
+      await h.openHub();
+      const panel = h.drawerRoot.querySelector('.lv-usage-panel');
+      panel.querySelector('[data-hub="scope"]').value = 'all';
+      panel.querySelector('[data-hub="scope"]').dispatchEvent(new h.win.Event('change'));
+      const outside = h.win.document.createElement('div');
+      outside.className = 'tr-error'; h.win.document.body.style.color = 'rgb(12, 34, 56)';
+      h.win.document.body.append(outside);
+      const computed = node => h.win.getComputedStyle(node);
+      for (const [text, muted, background, fill] of [
+        ['rgb(30, 30, 30)', 'rgb(90, 90, 90)', 'rgb(250, 250, 250)', 'rgb(230, 230, 230)'],
+        ['rgb(240, 240, 240)', 'rgb(180, 180, 180)', 'rgb(25, 25, 25)', 'rgb(50, 50, 50)'],
+      ]) {
+        const border = 'rgb(120, 120, 120)', danger = 'rgb(190, 25, 35)';
+        for (const [name, value] of Object.entries({ text, 'text-muted': muted, 'text-dim': muted,
+          bg: background, 'bg-elevated': background, fill, 'fill-subtle': fill, border, danger })) {
+          h.win.document.documentElement.style.setProperty(`--lumiverse-${name}`, value);
+        }
+        for (const node of [panel, ...panel.querySelectorAll('h3, label, input, textarea, select, button, th, td, summary, [data-hub="basis"] p')]) {
+          expect(computed(node).color).toBe(text);
+        }
+        expect(panel.querySelectorAll('td').length).toBeGreaterThan(0);
+        for (const node of panel.querySelectorAll('input, textarea, select, button')) {
+          expect(computed(node).backgroundColor).toBe(fill);
+          expect(computed(node).borderTopColor).toBe(border);
+        }
+        for (const node of panel.querySelectorAll('small')) expect(computed(node).color).toBe(muted);
+        expect(computed(panel.querySelector('[data-hub="turn-error"]')).color).toBe(danger);
+        const status = panel.querySelector('.lv-receipt-status');
+        expect(computed(status).color).toBe(text);
+        expect(computed(status).backgroundColor).toBe(background);
+        await h.click();
+        expect(computed(h.root()).color).toBe(text);
+        expect(computed(h.root()).backgroundColor).toBe(background);
+        expect(computed(h.root().querySelector('.lv-receipt-note')).color).toBe(muted);
+        expect(computed(h.root().querySelector('.lv-turn-line button')).color).toBe(text);
+        expect(computed(h.root().querySelector('.lv-turn-line button')).borderTopWidth).toBe('0px');
+        for (const node of h.root().querySelectorAll('input, select, button')) {
+          if (node.classList.contains('tr-icon-btn') || node.closest('.lv-turn-line')) continue;
+          expect(computed(node).color).toBe(text);
+          expect(computed(node).backgroundColor).toBe(fill);
+        }
+        await h.click('[data-act="settings"]');
+        for (const node of h.root().querySelectorAll('.tr-toggle small')) expect(computed(node).color).toBe(muted);
+        expect(computed(outside).color).toBe('rgb(12, 34, 56)');
+        await h.click('[data-act="close"]');
+      }
+      expect(h.net).toHaveLength(0);
+    } finally { await h.stop(); }
+  });
+
   test(`hidden hub elements override display rules and restore when revealed: ${compiled ? 'dist' : 'source'}`, async () => {
     const h = await harness({ compiled, role: 'admin' });
     try {

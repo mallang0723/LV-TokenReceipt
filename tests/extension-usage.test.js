@@ -54,6 +54,37 @@ function harness({ ownerScoped = false, noRole = false, failRole = false, toastT
   };
 }
 
+test('fresh installs allow exactly the four default producers without saving shared settings', async () => {
+  const expected = ['st_translator', 'anon_memory_lv', 'anon_world_lv', 'lumi_books_ko'];
+  expect(DEFAULT_ALLOWLIST).toEqual(expected);
+  const h = harness();
+  try {
+    const [state] = await h.call();
+    expect(state.data.allowlist).toEqual(expected);
+    for (const extension of expected) expect((await h.send(report(), extension)).status).toBe('accepted');
+    for (const extension of ['chronicle_lv', 'memory_autoinject_lv']) {
+      expect((await h.send(report(), extension)).reason).toBe('allowlist');
+    }
+    expect(h.shared.size).toBe(0);
+  } finally { h.stop(); }
+});
+
+for (const saved of [['chronicle_lv', 'memory_autoinject_lv'], []]) {
+  test(`saved ${saved.length ? 'legacy' : 'empty'} allowlist takes priority without migration`, async () => {
+    const h = harness();
+    const serialized = JSON.stringify(saved, null, 2);
+    h.shared.set('usage-allowlist.json', serialized);
+    h.restart();
+    try {
+      const [state] = await h.call();
+      expect(state.data.allowlist).toEqual(saved);
+      for (const extension of DEFAULT_ALLOWLIST) expect((await h.send(report(), extension)).reason).toBe('allowlist');
+      for (const extension of saved) expect((await h.send(report(), extension)).status).toBe('accepted');
+      expect(h.shared.get('usage-allowlist.json')).toBe(serialized);
+    } finally { h.stop(); }
+  });
+}
+
 test('mailbox rejects callers before reading their outbox; host supplies only extension identity', async () => {
   const h = harness();
   try {
